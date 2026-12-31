@@ -20,6 +20,9 @@ final class Ceremony
 
     public string $userHandle = '';
 
+    /** The device signs its new passkey with the passkey itself. */
+    public bool $isSelfAttested = false;
+
     /** @var array<string, bool|string> what the browser adds */
     public array $more = ['crossOrigin' => false];
 

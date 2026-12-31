@@ -39,7 +39,7 @@ final class PasskeySiteTest extends TestCase
         self::assertSame(['https://example.com', self::APPLICATION, self::APPLICATION], $origins);
     }
 
-    public function testNeedsNoSettingOnTheMachineOfADeveloper(): void
+    public function testNeedsNoDomainOnTheMachineOfADeveloper(): void
     {
         $site = PasskeySite::read(new Settings([
             'ENVIRONMENT' => 'local',

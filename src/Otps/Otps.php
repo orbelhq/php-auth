@@ -81,6 +81,13 @@ final readonly class Otps implements AccountPart
         });
     }
 
+    /** The other codes of a new account end with its sessions, as the ones of any user (J32). */
+    public function giveTo(string $userId, OtpRequest $request): void
+    {
+        $give = "UPDATE otps SET user_id = ? WHERE purpose = ? AND contact = ? AND user_id = ''";
+        $this->transaction->execute($give, $userId, $request->purpose, $request->contact);
+    }
+
     /** Inside of the transaction that does what the code is for: it serves once. */
     public function finish(string $id): void
     {

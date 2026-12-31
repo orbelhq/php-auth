@@ -31,7 +31,7 @@ final class Device
 
         return $this->credential([
             'clientDataJSON' => self::text($ceremony->client()),
-            'attestationObject' => self::text(self::attestation($ceremony->authenticatorData($added))),
+            'attestationObject' => self::text($this->attestation($ceremony, $ceremony->authenticatorData($added))),
             'transports' => ['internal'],
         ]);
     }
@@ -40,12 +40,11 @@ final class Device
     public function sign(Ceremony $ceremony): string
     {
         $data = $ceremony->authenticatorData();
-        openssl_sign($data . hash('sha256', $ceremony->client(), true), $signature, $this->key, OPENSSL_ALGO_SHA256);
 
         return $this->credential([
             'clientDataJSON' => self::text($ceremony->client()),
             'authenticatorData' => self::text($data),
-            'signature' => self::text(is_string($signature) ? $signature : ''),
+            'signature' => self::text($this->signature($ceremony, $data)),
             'userHandle' => $this->userHandle,
         ]);
     }
@@ -76,10 +75,26 @@ final class Device
         return str_pad(is_string($bytes) ? $bytes : '', self::SIZE_OF_A_NUMBER, "\0", STR_PAD_LEFT);
     }
 
-    /** In CBOR, `{"fmt": "none", "attStmt": {}, "authData": …}`. */
-    private static function attestation(string $data): string
+    /** In CBOR, `{"fmt": "none", "attStmt": {}, …}`, or `{"fmt": "packed", "attStmt": {"alg": -7, "sig": …}, …}`. */
+    private function attestation(Ceremony $ceremony, string $data): string
     {
-        return "\xA3\x63fmt\x64none\x67attStmt\xA0\x68authData\x59" . pack('n', strlen($data)) . $data;
+        $end = "\x68authData\x59" . pack('n', strlen($data)) . $data;
+
+        if (!$ceremony->isSelfAttested) {
+            return "\xA3\x63fmt\x64none\x67attStmt\xA0{$end}";
+        }
+
+        $signature = $this->signature($ceremony, $data);
+        $statement = "\xA2\x63alg\x26\x63sig\x58" . pack('C', strlen($signature)) . $signature;
+
+        return "\xA3\x63fmt\x66packed\x67attStmt{$statement}{$end}";
+    }
+
+    private function signature(Ceremony $ceremony, string $data): string
+    {
+        openssl_sign($data . hash('sha256', $ceremony->client(), true), $signature, $this->key, OPENSSL_ALGO_SHA256);
+
+        return is_string($signature) ? $signature : '';
     }
 
     private static function text(string $bytes): string

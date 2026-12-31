@@ -33,6 +33,7 @@ final readonly class PasskeyVerifier
         $this->options = new PasskeyOptions($site->domain);
         $this->steps = new CeremonyStepManagerFactory();
         $this->steps->setAllowedOrigins($site->origins);
+        $this->steps->setAttestationStatementSupportManager(PasskeyAttestations::accepted());
     }
 
     /** The library accepts a page in the frame of another website when the browser does not name this website. */

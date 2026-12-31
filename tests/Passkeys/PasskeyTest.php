@@ -32,6 +32,23 @@ final class PasskeyTest extends TestCase
         self::assertSame('wrong_passkey', $passkey->signIn()->code);
     }
 
+    /** A project changes a temporary password in this way (J39). */
+    public function testEndsWithANewPasswordGivenAtTheSignIn(): void
+    {
+        $folder = WitnessFolder::of('passkeys');
+        $file = "{$folder}/src/Users/Application/SignIn.php";
+        $code = (string) file_get_contents($file);
+        $newPassword = "\$input->deviceName, Password::hash('another-harbour-43')";
+        file_put_contents($file, str_replace('$input->deviceName', $newPassword, $code));
+        $project = new AuthProject(UserPasskey::SETTINGS, $folder);
+        $passkey = UserPasskey::addedTo($project, $project->signIn());
+
+        $token = $project->signIn('another-harbour-43');
+
+        self::assertNotSame('', $token);
+        self::assertSame('wrong_passkey', $passkey->signIn()->code);
+    }
+
     public function testStaysAfterANewEmail(): void
     {
         $project = UserPasskey::project();

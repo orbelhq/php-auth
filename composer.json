@@ -51,10 +51,12 @@
         "ext-pdo": "*",
         "giggsey/libphonenumber-for-php-lite": "^9.0",
         "phpunit/phpunit": "^13.5",
+        "web-auth/cose-lib": "^4.9",
         "web-auth/webauthn-lib": "^6.0"
     },
     "suggest": {
         "giggsey/libphonenumber-for-php-lite": "For the codes by SMS, SignInMethod::smsOtp()",
+        "web-auth/cose-lib": "For the passkeys, installed with web-auth/webauthn-lib",
         "web-auth/webauthn-lib": "For the passkeys, SignInMethod::passkey()"
     },
     "autoload": {

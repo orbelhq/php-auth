@@ -39,7 +39,7 @@ final readonly class OtpSignIn
         $request = $this->check->check($caller, new ReceivedCode($purpose, $input->id, $input->code));
 
         return $this->transaction->run(function () use ($caller, $purpose, $input, $request): NewSession|NextStep {
-            $userId = $request->userId === '' ? $this->findOrCreate($request->contact) : $request->userId;
+            $userId = $request->userId === '' ? $this->findOrCreate($request) : $request->userId;
             $this->otps->finish($input->id);
             $this->users->checkCanSignIn($userId);
 
@@ -52,11 +52,13 @@ final readonly class OtpSignIn
     }
 
     /** Two codes of the same contact can come back together: the second one waits here, then finds the account. */
-    private function findOrCreate(string $contact): string
+    private function findOrCreate(OtpRequest $request): string
     {
-        $this->transaction->lock("new account {$contact}");
+        $this->transaction->lock("new account {$request->contact}");
+        $userId = $this->accounts->findOrCreate($request->contact);
+        $this->otps->giveTo($userId, $request);
 
-        return $this->accounts->findOrCreate($contact);
+        return $userId;
     }
 
     /** Only a code received by email makes a place known (J5). */

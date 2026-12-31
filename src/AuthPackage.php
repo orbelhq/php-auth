@@ -170,6 +170,15 @@ final readonly class AuthPackage implements Package
     }
 
     #[Override]
+    public function partsEndedByNewPassword(Transaction $transaction): array
+    {
+        return array_merge(...array_map(
+            static fn(SignInWay $way): array => $way->endedByNewPassword($transaction),
+            $this->methods->all(),
+        ));
+    }
+
+    #[Override]
     public function renewals(Transaction $transaction): array
     {
         return $this->methods->secondProof?->renewals($transaction, $this->settings->secrets) ?? [];
@@ -178,11 +187,7 @@ final readonly class AuthPackage implements Package
     #[Override]
     public function objects(Services $core): array
     {
-        $endedByNewPassword = array_merge(...array_map(
-            static fn(SignInWay $way): array => $way->endedByNewPassword($core->transaction),
-            $this->methods->all(),
-        ));
-        $services = new AuthServices($core, $this->settings, $endedByNewPassword);
+        $services = new AuthServices($core, $this->settings, $this->partsEndedByNewPassword($core->transaction));
 
         return array_merge(new AuthObjects($services)->all(), ...array_map(
             static fn(SignInWay $way): array => $way->objects($services),

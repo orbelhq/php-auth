@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Orbel\SignIn\Tests;
 
 use LogicException;
+use Orbel\Application\Json;
 use Orbel\SignIn\Tests\Phones\UserPhone;
 use Orbel\Testing\TestAnswer;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -46,6 +47,19 @@ final class CreatesAccountsTest extends TestCase
 
         self::assertSame(201, $phone->signIn($second)->status);
         self::assertSame([1], $project->column('SELECT COUNT(DISTINCT user_id) FROM user_sessions'));
+    }
+
+    public function testEndsTheOtherCodesOfANewAccountWithItsNewPassword(): void
+    {
+        $project = UserPhone::projectWithNewAccounts();
+        $other = $project->receiveCode('/v1/otps', self::NEW_EMAIL);
+        $token = Json::text(self::signInByEmail($project)->body['token'] ?? '');
+
+        $changed = $project->post('/v1/password/change', ['newPassword' => 'another-harbour-43'], $token);
+
+        self::assertSame(204, $changed->status);
+        $project->clock->advance('1 second');
+        self::assertSame('wrong_code', $project->post('/v1/otp-sessions', $other->fields())->code);
     }
 
     public function testCreatesNothingWithAWrongCode(): void

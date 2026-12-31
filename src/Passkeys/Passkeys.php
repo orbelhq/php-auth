@@ -93,13 +93,14 @@ final readonly class Passkeys
         ), $this->reads->rows(Statement::of(self::LIST, [$userId])));
     }
 
-    /** Inside of the transaction that opens the session: nothing opens when somebody removed this passkey meanwhile. */
-    public function noteUse(KeptPasskey $passkey): void
+    /** Inside of the transaction that opens the session. Refuses a passkey removed or used meanwhile. */
+    public function noteUse(PasskeyUse $use): void
     {
-        $note = 'UPDATE passkeys SET record = ?, last_used_at = ? WHERE id = ?';
+        $note = 'UPDATE passkeys SET record = ?, last_used_at = ? WHERE id = ? AND record = ?';
         $now = $this->transaction->currentTime();
+        $known = $use->passkey;
 
-        if ($this->transaction->execute($note, $passkey->record, $now, $passkey->id) === 0) {
+        if ($this->transaction->execute($note, $use->newRecord, $now, $known->id, $known->record) === 0) {
             throw AuthProblem::wrongPasskey();
         }
     }

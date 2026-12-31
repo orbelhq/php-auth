@@ -50,6 +50,34 @@ final class AddPasskeyTest extends TestCase
         self::assertSame([401, 'wrong_passkey'], [$refused->status, $refused->code]);
     }
 
+    /** A browser removes what a device says about itself, except this signature. */
+    public function testAcceptsAPasskeyThatSignsItself(): void
+    {
+        $project = UserPasskey::project();
+        $passkey = UserPasskey::of($project, $project->signIn());
+
+        $added = $passkey->add(static fn(Ceremony $ceremony): bool => $ceremony->isSelfAttested = true);
+
+        self::assertSame([201, 201], [$added->status, $passkey->signIn()->status]);
+    }
+
+    public function testKnowsAPasskeyUnderTheIdentifierThatTheDeviceSigned(): void
+    {
+        $project = UserPasskey::project();
+        $passkey = UserPasskey::addedTo($project, $project->signIn());
+        $tom = $passkey->to($project, self::tokenOfTom($project));
+        $asked = $tom->input();
+        $signed = rtrim(strtr(base64_encode($passkey->device->id), '+/', '-_'), '=');
+
+        $refused = $project->post('/v1/passkeys', [
+            'id' => $asked->id->value,
+            'credential' => str_replace($signed, 'AAAA', $asked->credential),
+            'name' => UserPasskey::NAME,
+        ], self::tokenOfTom($project));
+
+        self::assertSame('passkey_exists', $refused->code);
+    }
+
     public function testRefusesASignatureInPlaceOfANewPasskey(): void
     {
         $project = UserPasskey::project();

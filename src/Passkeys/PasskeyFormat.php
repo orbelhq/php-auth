@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Orbel\SignIn\Passkeys;
 
 use UnexpectedValueException;
-use Webauthn\AttestationStatement\AttestationStatementSupportManager;
-use Webauthn\AttestationStatement\NoneAttestationStatementSupport;
 use Webauthn\CredentialRecord;
 use Webauthn\Denormalizer\WebauthnSerializerFactory;
 use Webauthn\PublicKeyCredential;
@@ -23,9 +21,7 @@ final readonly class PasskeyFormat
 
     public function __construct()
     {
-        $this->json = new WebauthnSerializerFactory(
-            new AttestationStatementSupportManager([new NoneAttestationStatementSupport()]),
-        );
+        $this->json = new WebauthnSerializerFactory(PasskeyAttestations::accepted());
     }
 
     public function write(PublicKeyCredentialOptions|CredentialRecord $value): string

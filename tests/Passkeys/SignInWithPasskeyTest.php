@@ -168,6 +168,35 @@ final class SignInWithPasskeyTest extends TestCase
         self::assertStringContainsString('PasskeyRefused', $project->logs->text());
     }
 
+    public function testAsksTheSecondProofWithoutAnExemption(): void
+    {
+        $folder = WitnessFolder::of('passkeys');
+        WitnessFolder::change($folder, 'passkeys-with-mfa');
+        $file = "{$folder}/src/Users/EntryPoints/SignInMethods.php";
+        $exemption = '->exceptAfter(SignInWithPasskey::class)';
+        file_put_contents($file, str_replace($exemption, '', (string) file_get_contents($file)));
+        $project = new AuthProject(UserPasskey::SETTINGS, $folder);
+        $token = UserApp::addedTo($project)->openSession();
+
+        $answer = UserPasskey::addedTo($project, $token)->signIn();
+
+        self::assertSame([202, 'totp'], [$answer->status, $answer->body['step'] ?? '']);
+    }
+
+    public function testAcceptsTheAndroidApplicationOfTheProject(): void
+    {
+        $bytes = str_repeat("\xAB", 32);
+        $certificate = ['PASSKEY_ANDROID_CERTIFICATES' => implode(':', str_split(bin2hex($bytes), 2))];
+        $project = UserPasskey::project(UserPasskey::SETTINGS + $certificate);
+        $name = 'android:apk-key-hash:' . rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
+        $isAndroid = static fn(Ceremony $ceremony): string => $ceremony->origin = $name;
+        $passkey = UserPasskey::of($project, $project->signIn());
+
+        $passkey->add($isAndroid);
+
+        self::assertSame(201, $passkey->signIn($isAndroid)->status);
+    }
+
     public function testReplacesTheSecondProofForAPasskeyAddedWithIt(): void
     {
         $folder = WitnessFolder::of('passkeys');

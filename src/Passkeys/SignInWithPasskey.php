@@ -27,13 +27,14 @@ final readonly class SignInWithPasskey
 
     public function run(Caller $caller, #[SensitiveParameter] SignInWithPasskeyInput $input): NewSession|NextStep
     {
-        $passkey = $this->check->check($caller, $input);
+        $use = $this->check->check($caller, $input);
 
-        return $this->transaction->run(function () use ($caller, $input, $passkey): NewSession|NextStep {
-            $this->passkeys->noteUse($passkey);
-            $this->users->checkCanSignIn($passkey->userId);
+        return $this->transaction->run(function () use ($caller, $input, $use): NewSession|NextStep {
+            $userId = $use->passkey->userId;
+            $this->passkeys->noteUse($use);
+            $this->users->checkCanSignIn($userId);
 
-            return $this->sessions->start($caller, new SessionStart($passkey->userId, $input->deviceName));
+            return $this->sessions->start($caller, new SessionStart($userId, $input->deviceName));
         });
     }
 }

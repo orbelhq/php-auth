@@ -31,19 +31,23 @@ final readonly class PasskeyCheck
             $credential = $this->verifier->read($input->credential);
             $record = $this->verifier->checkNew($credential, $challenge, $caller->id);
 
-            return new NewCredential(NewCredential::hashOf($credential->rawId), $this->format->write($record));
+            return new NewCredential(
+                NewCredential::hashOf($record->publicKeyCredentialId),
+                $this->format->write($record),
+            );
         });
     }
 
-    public function check(Caller $caller, #[SensitiveParameter] SignInWithPasskeyInput $input): KeptPasskey
+    public function check(Caller $caller, #[SensitiveParameter] SignInWithPasskeyInput $input): PasskeyUse
     {
-        return self::refusingAlike($caller, function () use ($caller, $input): KeptPasskey {
+        return self::refusingAlike($caller, function () use ($caller, $input): PasskeyUse {
             $challenge = $this->challenges->take($input->id, PasskeyChallenges::ANYBODY, $caller->now);
             $credential = $this->verifier->read($input->credential);
             $passkey = $this->passkeys->find(NewCredential::hashOf($credential->rawId));
             $known = $this->format->readRecord($passkey->record);
+            $record = $this->verifier->check($credential, $challenge, $known);
 
-            return $passkey->with($this->format->write($this->verifier->check($credential, $challenge, $known)));
+            return new PasskeyUse($passkey, $this->format->write($record));
         });
     }
 
