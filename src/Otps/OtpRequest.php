@@ -1,0 +1,19 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Orbel\SignIn\Otps;
+
+/** @internal */
+final readonly class OtpRequest
+{
+    /**
+     * @param string $userId empty when nobody has this email, which the caller does not learn (J26)
+     * @param string $contact another email than the one of the user, or an empty text
+     */
+    public function __construct(
+        public OtpPurpose $purpose,
+        public string $userId,
+        public string $contact = '',
+    ) {}
+}
