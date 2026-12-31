@@ -41,12 +41,15 @@ final class PasskeyTest extends TestCase
         $newPassword = "\$input->deviceName, Password::hash('another-harbour-43')";
         file_put_contents($file, str_replace('$input->deviceName', $newPassword, $code));
         $project = new AuthProject(UserPasskey::SETTINGS, $folder);
-        $passkey = UserPasskey::addedTo($project, $project->signIn());
+        $token = $project->signIn();
+        $project->clock->advance('1 second');
+        $passkey = UserPasskey::addedTo($project, $token);
+        self::assertCount(1, $project->column('SELECT id FROM passkeys'));
 
         $project->clock->advance('1 second');
-        $token = $project->signIn('another-harbour-43');
+        $project->signIn('another-harbour-43');
 
-        self::assertNotSame('', $token);
+        $project->clock->advance('1 second');
         self::assertSame('wrong_passkey', $passkey->signIn()->code);
     }
 
