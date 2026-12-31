@@ -14,6 +14,7 @@ use Orbel\SignIn\IdTokens\AppleTokens;
 use Orbel\SignIn\Tests\AuthDatabase;
 use Orbel\SignIn\Tests\AuthProject;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Throwable;
 
@@ -146,7 +147,9 @@ final class AppleTokensTest extends TestCase
         self::assertCount(1, $user->project->column(self::KEPT));
     }
 
-    public function testTellsAppleWhenThePersonLeavesAProjectWithoutTheseButtons(): void
+    #[TestWith(['emailOtp'], 'and without the one of Google')]
+    #[TestWith(['google'], 'and with the one of Google')]
+    public function testTellsAppleWhenThePersonLeavesAProjectWithoutItsButton(string $line): void
     {
         $settings = new AppleAccount()->settings() + UserIdToken::SETTINGS;
         $folder = UserIdToken::folder('google-and-apple');
@@ -154,7 +157,7 @@ final class AppleTokensTest extends TestCase
         $token = $user->openSession('the-code');
         file_put_contents(
             "{$folder}/src/Users/EntryPoints/SignInMethods.php",
-            "<?php\n\nOrbel\\SignIn\\SignInMethod::emailOtp();\n",
+            "<?php\n\nOrbel\\SignIn\\SignInMethod::{$line}();\n",
         );
         $later = new AuthProject(['DATABASE_URL' => $user->project->database] + $settings, $folder);
 
@@ -163,7 +166,6 @@ final class AppleTokensTest extends TestCase
 
         self::assertCount(1, self::callsTo(self::REVOKE));
         self::assertSame([], $user->project->column(self::KEPT));
-        self::assertSame(404, $later->post('/v1/id-token-nonces')->status);
     }
 
     /** A job can run again after a power cut. */

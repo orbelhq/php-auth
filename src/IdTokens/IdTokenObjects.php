@@ -68,7 +68,7 @@ final readonly class IdTokenObjects
                 $core->project->sessionsFor(AddAccountLink::class),
             ),
             ListAccountLinks::class => new ListAccountLinks($core->reads),
-            RemoveAccountLink::class => new RemoveAccountLink($core->transaction, $this->links, new OtherSignIns(
+            RemoveAccountLink::class => new RemoveAccountLink($this->links, new OtherSignIns(
                 $this->services->users,
                 $this->clientIds,
                 $this->services->phones(),

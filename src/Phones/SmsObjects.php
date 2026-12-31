@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Orbel\SignIn\Phones;
 
+use Orbel\Security\SqlCounter;
 use Orbel\SignIn\AuthServices;
 use Orbel\SignIn\UserCreator;
 
@@ -40,7 +41,7 @@ final readonly class SmsObjects
         return [
             SendSmsOtp::class => $this->sendOtp(),
             SignInWithSmsOtp::class => $this->signIn(),
-            ChangePhone::class => new ChangePhone($this->sender, $core->counter),
+            ChangePhone::class => new ChangePhone($this->sender, new SqlCounter($core->transaction)),
             ConfirmPhone::class => new ConfirmPhone(
                 $this->services->contactChange(ConfirmPhone::class),
                 $this->change(),

@@ -56,18 +56,20 @@ final class SecretRenewalTest extends TestCase
         self::assertSame($app->secret, Totp::text(AuthKeys::of(self::NEW)->secretsFor('auth secrets')->decrypt($kept)));
     }
 
-    /** Apple still waits to know who left, whatever the key became meanwhile. */
-    public function testRenewsTheTokenOfApple(): void
+    /** Apple still waits to know who leaves, whatever the key and the lines became. */
+    #[TestWith(['apple'], 'with its button')]
+    #[TestWith(['emailOtp'], 'without its button')]
+    public function testRenewsTheTokenOfApple(string $line): void
     {
-        $project = UserIdToken::project(settings: new AppleAccount()->settings());
-        $user = UserIdToken::of($project, UserIdToken::APPLE);
-        $token = $user->openSession('the-code');
-        $userId = Json::text($project->column('SELECT user_id FROM account_links')[0] ?? '');
-        $project->post("/v1/users/{$userId}/erase", ['isRefused' => false], $token);
-        $transaction = new AuthDatabase($project)->transaction;
-        $keys = AuthKeys::of(self::NEW . ',' . AuthProject::KEY)->secretsFor('auth secrets');
+        $settings = new AppleAccount()->settings() + UserIdToken::SETTINGS;
+        $folder = UserIdToken::folder('google-and-apple');
+        $project = new AuthProject($settings, $folder);
+        UserIdToken::of($project, UserIdToken::APPLE)->signIn('the-code');
+        $code = "<?php\n\nOrbel\\SignIn\\SignInMethod::{$line}();\n";
+        file_put_contents("{$folder}/src/Users/EntryPoints/SignInMethods.php", $code);
 
-        SecretRenewal::ofAppleTokens($transaction, $keys)->run();
+        $keys = self::NEW . ',' . AuthProject::KEY;
+        new AuthProject(['AUTH_KEY' => $keys, 'DATABASE_URL' => $project->database] + $settings, $folder);
 
         $kept = Json::text($project->column('SELECT apple_token FROM account_links')[0] ?? '');
         self::assertSame(

@@ -36,13 +36,17 @@ final class ChangePhoneTest extends TestCase
         self::assertSame(202, $ofTom->status);
     }
 
-    public function testAcceptsMoreRequestsTheNextDay(): void
+    public function testAcceptsMoreRequestsOnlyTheNextDay(): void
     {
         $project = UserPhone::projectWithSms();
         self::askWrongly($project, $project->signIn(), 10);
-        $project->clock->advance('24 hours');
+        $phone = new UserPhone($project);
+        $project->clock->advance('1439 minutes');
+        $before = $phone->askFor('/v1/phone/change', $project->signIn());
+        $project->clock->advance('1 minute');
+        $after = $phone->askFor('/v1/phone/change', $project->signIn());
 
-        self::assertSame(202, new UserPhone($project)->askFor('/v1/phone/change', $project->signIn())->status);
+        self::assertSame([429, 202], [$before->status, $after->status]);
     }
 
     private static function askWrongly(AuthProject $project, string $token, int $number): void

@@ -17,7 +17,19 @@ use SensitiveParameter;
  */
 final readonly class AppleKey
 {
+    private const string TEAM_ID = 'APPLE_TEAM_ID';
+
+    private const string KEY_ID = 'APPLE_KEY_ID';
+
     private const string PRIVATE_KEY = 'APPLE_PRIVATE_KEY';
+
+    private const string NONE = 'none';
+
+    private const array ABSENT = [
+        self::TEAM_ID => self::NONE,
+        self::KEY_ID => self::NONE,
+        self::PRIVATE_KEY => self::NONE,
+    ];
 
     private const int SECONDS_OF_A_SECRET = 300;
 
@@ -39,9 +51,9 @@ final readonly class AppleKey
     /** Without the button of Apple, some people who left can still wait for it. */
     public static function readIfGiven(Settings $given): ?self
     {
-        $isAbsent = $given->withUsual([self::PRIVATE_KEY => 'none'])->text(self::PRIVATE_KEY) === 'none';
+        $isAbsent = static fn(string $name): bool => $given->withUsual(self::ABSENT)->text($name) === self::NONE;
 
-        return $isAbsent ? null : self::readNow($given);
+        return array_any(array_keys(self::ABSENT), $isAbsent) ? null : self::readNow($given);
     }
 
     /** @return string a JWT that names this application for five minutes */
@@ -61,8 +73,8 @@ final readonly class AppleKey
     private static function readNow(Settings $given): self
     {
         return new self(
-            $given->text('APPLE_TEAM_ID'),
-            $given->text('APPLE_KEY_ID'),
+            $given->text(self::TEAM_ID),
+            $given->text(self::KEY_ID),
             self::privateKey($given->text(self::PRIVATE_KEY)),
         );
     }

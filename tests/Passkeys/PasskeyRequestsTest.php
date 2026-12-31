@@ -77,26 +77,30 @@ final class PasskeyRequestsTest extends TestCase
         self::assertSame($user, $options['user'] ?? []);
     }
 
+    public function testNamesAUserByTheEmailBeforeThePhone(): void
+    {
+        $project = self::projectWithPhones();
+        $user = UserIdToken::of($project);
+        $token = $user->openSession();
+        self::addPhone($project, $token);
+
+        $asked = UserPasskey::of($project, $user->openSession())->askToAdd();
+
+        self::assertSame('tom@gmail.com', self::nameOf($asked));
+    }
+
     public function testNamesAUserWithoutEmailByThePhone(): void
     {
-        $folder = UserIdToken::folder('google-and-devices');
-        unlink("{$folder}/src/Notifications/Infrastructure/Channels.php");
-        $project = new AuthProject(UserIdToken::SETTINGS, $folder);
+        $project = self::projectWithPhones();
         $user = UserIdToken::of($project, ['email' => null] + UserIdToken::GOOGLE);
         $token = $user->openSession();
-        $asked = [UserPasskey::of($project, $token)->askToAdd()];
-        $phone = new UserPhone($project);
-        $phone->confirm($token, $phone->receiveCode('/v1/phone/change', $token));
-        $project->clock->advance('1 second');
-        $asked[] = UserPasskey::of($project, $user->openSession())->askToAdd();
+        $before = UserPasskey::of($project, $token)->askToAdd();
+        self::addPhone($project, $token);
 
-        $names = array_map(
-            static fn(TestAnswer $one): mixed => ((array) (UserPasskey::options($one)['user'] ?? []))['name'] ?? '',
-            $asked,
-        );
+        $after = UserPasskey::of($project, $user->openSession())->askToAdd();
 
         $userId = $project->column('SELECT user_id FROM account_links')[0] ?? '';
-        self::assertSame([$userId, UserPhone::IVORIAN], $names);
+        self::assertSame([$userId, UserPhone::IVORIAN], [self::nameOf($before), self::nameOf($after)]);
     }
 
     public function testNamesThePasskeysThatTheDeviceMustNotReplace(): void
@@ -109,5 +113,25 @@ final class PasskeyRequestsTest extends TestCase
         $id = rtrim(strtr(base64_encode($passkey->device->id), '+/', '-_'), '=');
         $known = [['type' => 'public-key', 'id' => $id, 'transports' => ['internal']]];
         self::assertSame($known, $options['excludeCredentials'] ?? []);
+    }
+
+    private static function projectWithPhones(): AuthProject
+    {
+        $folder = UserIdToken::folder('google-and-devices');
+        unlink("{$folder}/src/Notifications/Infrastructure/Channels.php");
+
+        return new AuthProject(UserIdToken::SETTINGS, $folder);
+    }
+
+    private static function addPhone(AuthProject $project, string $token): void
+    {
+        $phone = new UserPhone($project);
+        $phone->confirm($token, $phone->receiveCode('/v1/phone/change', $token));
+        $project->clock->advance('1 second');
+    }
+
+    private static function nameOf(TestAnswer $asked): mixed
+    {
+        return ((array) (UserPasskey::options($asked)['user'] ?? []))['name'] ?? '';
     }
 }

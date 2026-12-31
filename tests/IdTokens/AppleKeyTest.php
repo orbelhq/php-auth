@@ -62,6 +62,16 @@ final class AppleKeyTest extends TestCase
     #[TestWith(['APPLE_TEAM_ID'])]
     #[TestWith(['APPLE_KEY_ID'])]
     #[TestWith(['APPLE_PRIVATE_KEY'])]
+    public function testAsksForNothingBeforeTheThreeSettingsAreGiven(string $missing): void
+    {
+        $given = array_diff_key(new AppleAccount()->settings(), [$missing => true]);
+
+        self::assertNull(AppleKey::readIfGiven(new Settings($given)));
+    }
+
+    #[TestWith(['APPLE_TEAM_ID'])]
+    #[TestWith(['APPLE_KEY_ID'])]
+    #[TestWith(['APPLE_PRIVATE_KEY'])]
     public function testRefusesToStartWithoutASetting(string $name): void
     {
         $this->expectExceptionMessage($name);

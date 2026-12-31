@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Orbel\SignIn\Phones;
 
 use Orbel\Application\Caller;
-use Orbel\Security\Counter;
 use Orbel\Security\Limit;
+use Orbel\Security\SqlCounter;
 use Orbel\Security\TooManyRequests;
 use Orbel\SignIn\Otps\OtpPurpose;
 use Orbel\SignIn\Otps\OtpRequest;
@@ -21,7 +21,8 @@ final readonly class ChangePhone
 {
     private Limit $limit;
 
-    public function __construct(private SmsOtpSender $sender, private Counter $counter)
+    /** @param SqlCounter $counter the database counts, because Redis can forget */
+    public function __construct(private SmsOtpSender $sender, private SqlCounter $counter)
     {
         $this->limit = Limit::read('10 per day', ['user']);
     }

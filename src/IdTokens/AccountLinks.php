@@ -46,12 +46,9 @@ final readonly class AccountLinks implements AccountPart
         return ($this->transaction->rows($find)[0] ?? null)?->text('user_id');
     }
 
-    /** The links that arrive together wait for each other: none goes beyond the maximum. */
     public function add(string $userId, Identity $identity): AccountLinkView
     {
-        $this->transaction->lock("account_links {$userId}");
-
-        if (count($this->providersOf($userId)) >= self::MAX_PER_USER) {
+        if (count($this->lockedProvidersOf($userId)) >= self::MAX_PER_USER) {
             throw AuthProblem::tooManyAccountLinks();
         }
 
@@ -65,6 +62,18 @@ final readonly class AccountLinks implements AccountPart
         return $this->transaction->insertOrIgnore(self::ADD, ...$values)
             ? $view
             : throw AuthProblem::accountAlreadyLinked();
+    }
+
+    /**
+     * What adds or removes a link of this user at the same moment waits, then sees what is left.
+     *
+     * @return array<string, string> the provider of each link of this user, by its identifier
+     */
+    public function lockedProvidersOf(string $userId): array
+    {
+        $this->transaction->lock("account_links {$userId}");
+
+        return $this->providersOf($userId);
     }
 
     /** @return array<string, string> the provider of each link of this user, by its identifier */
