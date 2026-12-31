@@ -43,7 +43,7 @@ final readonly class PlayedCompany
     }
 
     /** @return array<string, string> */
-    private function published(): array
+    public function published(): array
     {
         $details = openssl_pkey_get_details($this->key);
         $numbers = is_array($details) && is_array($details['rsa'] ?? null) ? $details['rsa'] : [];

@@ -91,6 +91,18 @@ final readonly class AuthPackage implements Package
     }
 
     #[Override]
+    public function usesOutsideAccounts(): bool
+    {
+        return false;
+    }
+
+    #[Override]
+    public function tokenVerifier(): null
+    {
+        return null;
+    }
+
+    #[Override]
     public function tables(): array
     {
         $codes = new PackageTable(dirname(__DIR__) . '/stubs/create_otps.sql', self::COMMAND, Otps::oldRows());
