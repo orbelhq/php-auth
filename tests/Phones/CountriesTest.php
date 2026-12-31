@@ -22,13 +22,24 @@ final class CountriesTest extends TestCase
     #[TestWith(['+12015550123'], 'the United States, with the code of Canada')]
     #[TestWith(['+18762101234'], 'Jamaica, with the code of Canada')]
     #[TestWith(['+233231234567'], 'Ghana')]
-    #[TestWith(['+33891123456'], 'a premium number of France')]
-    #[TestWith(['+33810123456'], 'a shared cost number of France')]
     public function testRefusesACountryThatTheProjectDoesNotServe(string $phone): void
     {
         $countries = Countries::of(['CI', 'CA', 'FR']);
 
         self::assertSame('country_not_supported', self::refusalOf($countries, $phone)->errorCode);
+        self::assertFalse($countries->isServed($phone));
+    }
+
+    /** A country can make each SMS to them expensive, or never deliver it. */
+    #[TestWith(['+33891123456'], 'a premium number')]
+    #[TestWith(['+33810123456'], 'a shared cost number')]
+    #[TestWith(['+33142685300'], 'a landline')]
+    #[TestWith(['+33912345678'], 'a number of the internet')]
+    public function testRefusesAPhoneThatIsNotAMobile(string $phone): void
+    {
+        $countries = Countries::of(['FR']);
+
+        self::assertSame('invalid_input', self::refusalOf($countries, $phone)->errorCode);
         self::assertFalse($countries->isServed($phone));
     }
 

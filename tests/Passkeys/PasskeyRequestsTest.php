@@ -6,6 +6,8 @@ namespace Orbel\SignIn\Tests\Passkeys;
 
 use Orbel\Application\Json;
 use Orbel\SignIn\Tests\AuthProject;
+use Orbel\SignIn\Tests\IdTokens\UserIdToken;
+use Orbel\SignIn\Tests\Phones\UserPhone;
 use Orbel\Testing\TestAnswer;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
@@ -73,6 +75,28 @@ final class PasskeyRequestsTest extends TestCase
         $handle = rtrim(strtr(base64_encode(hash('sha256', "passkey {$userId}", true)), '+/', '-_'), '=');
         $user = ['id' => $handle, 'name' => AuthProject::EMAIL, 'displayName' => AuthProject::EMAIL];
         self::assertSame($user, $options['user'] ?? []);
+    }
+
+    public function testNamesAUserWithoutEmailByThePhone(): void
+    {
+        $folder = UserIdToken::folder('google-and-devices');
+        unlink("{$folder}/src/Notifications/Infrastructure/Channels.php");
+        $project = new AuthProject(UserIdToken::SETTINGS, $folder);
+        $user = UserIdToken::of($project, ['email' => null] + UserIdToken::GOOGLE);
+        $token = $user->openSession();
+        $asked = [UserPasskey::of($project, $token)->askToAdd()];
+        $phone = new UserPhone($project);
+        $phone->confirm($token, $phone->receiveCode('/v1/phone/change', $token));
+        $project->clock->advance('1 second');
+        $asked[] = UserPasskey::of($project, $user->openSession())->askToAdd();
+
+        $names = array_map(
+            static fn(TestAnswer $one): mixed => ((array) (UserPasskey::options($one)['user'] ?? []))['name'] ?? '',
+            $asked,
+        );
+
+        $userId = $project->column('SELECT user_id FROM account_links')[0] ?? '';
+        self::assertSame([$userId, UserPhone::IVORIAN], $names);
     }
 
     public function testNamesThePasskeysThatTheDeviceMustNotReplace(): void

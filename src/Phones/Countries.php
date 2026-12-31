@@ -56,6 +56,10 @@ final readonly class Countries
             throw AuthProblem::countryNotSupported();
         }
 
+        if (!self::isMobile($number)) {
+            throw AuthProblem::invalidPhone();
+        }
+
         return PhoneNumberUtil::getInstance()->format($number, PhoneNumberFormat::E164);
     }
 
@@ -64,7 +68,7 @@ final readonly class Countries
     {
         $number = self::parsed($phone);
 
-        return $number !== null && $this->includes($number);
+        return $number !== null && $this->includes($number) && self::isMobile($number);
     }
 
     /** @return ?PhoneNumber null when no phone of its country has this length */
@@ -86,10 +90,14 @@ final readonly class Countries
     /** Several countries share a code, such as +1: the whole number says which one it is. */
     private function includes(PhoneNumber $number): bool
     {
-        $library = PhoneNumberUtil::getInstance();
-        $expensive = [PhoneNumberType::PREMIUM_RATE, PhoneNumberType::SHARED_COST];
+        return in_array(PhoneNumberUtil::getInstance()->getRegionCodeForNumber($number), $this->codes, true);
+    }
 
-        return in_array($library->getRegionCodeForNumber($number), $this->codes, true)
-            && !in_array($library->getNumberType($number), $expensive, true);
+    /** Some countries, such as Canada, write a mobile and a landline alike. */
+    private static function isMobile(PhoneNumber $number): bool
+    {
+        $mobiles = [PhoneNumberType::MOBILE, PhoneNumberType::FIXED_LINE_OR_MOBILE];
+
+        return in_array(PhoneNumberUtil::getInstance()->getNumberType($number), $mobiles, true);
     }
 }

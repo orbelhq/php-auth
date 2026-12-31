@@ -5,17 +5,11 @@ declare(strict_types=1);
 namespace Orbel\SignIn\IdTokens;
 
 use Firebase\JWT\JWT;
-use Orbel\Jobs\Listen;
 use Orbel\Package\PackageTable;
-use Orbel\Persistence\Outbox;
-use Orbel\Persistence\Transaction;
 use Orbel\Routing\Route;
 use Orbel\Routing\RouteCollector;
 use Orbel\SignIn\AuthServices;
-use Orbel\SignIn\IdTokens\Events\AppleLinkRemoved;
 use Orbel\SignIn\RequiredLibrary;
-use Orbel\SignIn\SecretRenewal;
-use Orbel\SignIn\Secrets;
 use Orbel\SignIn\SignInWay;
 use Override;
 
@@ -74,38 +68,7 @@ final class IdToken extends SignInWay
     {
         $command = 'orbel add auth --with ' . array_key_first($this->providers);
 
-        return [
-            new PackageTable(self::STUBS . '/create_account_links.sql', $command),
-            new PackageTable(self::STUBS . '/create_id_token_nonces.sql', $command, Nonces::oldRows()),
-        ];
-    }
-
-    /** @internal */
-    #[Override]
-    public function events(): array
-    {
-        return [AppleLinkRemoved::class];
-    }
-
-    /** @internal */
-    #[Override]
-    public function listen(): void
-    {
-        Listen::to('AppleLinkRemoved', RevokeAppleToken::class)->outsideTransaction();
-    }
-
-    /** @internal */
-    #[Override]
-    public function endedByNewPassword(Transaction $transaction, Outbox $outbox): array
-    {
-        return [new AccountLinks($transaction, $outbox)];
-    }
-
-    /** @internal */
-    #[Override]
-    public function renewals(Transaction $transaction, Secrets $secrets): array
-    {
-        return [SecretRenewal::ofAppleTokens($transaction, $secrets)];
+        return [new PackageTable(self::STUBS . '/create_id_token_nonces.sql', $command, Nonces::oldRows())];
     }
 
     /** @internal */

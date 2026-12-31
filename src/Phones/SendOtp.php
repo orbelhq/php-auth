@@ -22,10 +22,9 @@ final readonly class SendOtp
     public function run(Caller $caller, SendOtpInput $input): OtpSent
     {
         return match (true) {
-            $input->email === '' && $input->phone === '' => throw AuthProblem::contactRequired(),
+            ($input->email === '') === ($input->phone === '') => throw AuthProblem::oneContactRequired(),
             $input->phone === '' => $this->byEmail->run($caller, self::email($input->email)),
-            $input->email === '' => $this->bySms->run($caller, self::phone($input->phone)),
-            default => throw AuthProblem::twoContacts(),
+            default => $this->bySms->run($caller, self::phone($input->phone)),
         };
     }
 

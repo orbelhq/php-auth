@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Orbel\SignIn\IdTokens;
 
 use Orbel\SignIn\AuthServices;
-use Orbel\SignIn\Phones\Phones;
 
 /** @internal */
 final readonly class IdTokenObjects
@@ -53,7 +52,6 @@ final readonly class IdTokenObjects
                 ),
             ),
             ...$this->ofLinks(),
-            RevokeAppleToken::class => new RevokeAppleToken($this->appleTokens),
         ];
     }
 
@@ -73,7 +71,7 @@ final readonly class IdTokenObjects
             RemoveAccountLink::class => new RemoveAccountLink($core->transaction, $this->links, new OtherSignIns(
                 $this->services->users,
                 $this->clientIds,
-                $this->services->methods->has('smsOtp') ? new Phones($core->transaction) : null,
+                $this->services->phones(),
                 $this->services->methods->has('emailOtp'),
             )),
         ];

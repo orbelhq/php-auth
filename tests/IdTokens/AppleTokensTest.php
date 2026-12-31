@@ -146,6 +146,26 @@ final class AppleTokensTest extends TestCase
         self::assertCount(1, $user->project->column(self::KEPT));
     }
 
+    public function testTellsAppleWhenThePersonLeavesAProjectWithoutTheseButtons(): void
+    {
+        $settings = new AppleAccount()->settings() + UserIdToken::SETTINGS;
+        $folder = UserIdToken::folder('google-and-apple');
+        $user = UserIdToken::of(new AuthProject($settings, $folder), UserIdToken::APPLE);
+        $token = $user->openSession('the-code');
+        file_put_contents(
+            "{$folder}/src/Users/EntryPoints/SignInMethods.php",
+            "<?php\n\nOrbel\\SignIn\\SignInMethod::emailOtp();\n",
+        );
+        $later = new AuthProject(['DATABASE_URL' => $user->project->database] + $settings, $folder);
+
+        self::erase($later, self::userIdOf($user), $token);
+        $later->messages();
+
+        self::assertCount(1, self::callsTo(self::REVOKE));
+        self::assertSame([], $user->project->column(self::KEPT));
+        self::assertSame(404, $later->post('/v1/id-token-nonces')->status);
+    }
+
     /** A job can run again after a power cut. */
     public function testTellsAppleNothingMoreOnceItKnows(): void
     {
@@ -208,8 +228,17 @@ final class AppleTokensTest extends TestCase
     private static function leave(UserIdToken $user): void
     {
         $token = $user->openSession('the-code');
-        $userId = Json::text($user->project->column('SELECT user_id FROM account_links')[0] ?? '');
-        $user->project->post("/v1/users/{$userId}/erase", ['isRefused' => false], $token);
+        self::erase($user->project, self::userIdOf($user), $token);
+    }
+
+    private static function userIdOf(UserIdToken $user): string
+    {
+        return Json::text($user->project->column('SELECT user_id FROM account_links')[0] ?? '');
+    }
+
+    private static function erase(AuthProject $project, string $userId, string $token): void
+    {
+        $project->post("/v1/users/{$userId}/erase", ['isRefused' => false], $token);
     }
 
     /** @return list<HttpRequest> */

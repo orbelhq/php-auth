@@ -18,6 +18,7 @@ use Orbel\Routing\Route;
 use Orbel\Security\Mfa;
 use Orbel\Security\MfaEnrollments;
 use Orbel\SignIn\Emails\EmailReplacedNotification;
+use Orbel\SignIn\IdTokens\LinkedAccounts;
 use Orbel\SignIn\Otps\Events\EmailReplaced;
 use Orbel\SignIn\Otps\Events\OtpRequested;
 use Orbel\SignIn\Otps\OtpNotification;
@@ -29,7 +30,13 @@ final readonly class AuthPackage implements Package
 {
     private const string COMMAND = 'orbel add auth';
 
-    private function __construct(private SignInMethods $methods, private AuthSettings $settings) {}
+    /** @var list<SignInWay> */
+    private array $ways;
+
+    private function __construct(private SignInMethods $methods, private AuthSettings $settings)
+    {
+        $this->ways = [...$methods->all(), ...LinkedAccounts::in($methods, $settings)];
+    }
 
     #[Override]
     public static function file(): string
@@ -65,7 +72,7 @@ final readonly class AuthPackage implements Package
     #[Override]
     public function routes(): array
     {
-        return array_merge(...array_map(static fn(SignInWay $way): array => $way->routes(), $this->methods->all()));
+        return array_merge(...array_map(static fn(SignInWay $way): array => $way->routes(), $this->ways));
     }
 
     #[Override]
@@ -75,7 +82,7 @@ final readonly class AuthPackage implements Package
             $this->complete($route);
         }
 
-        foreach ($this->methods->all() as $way) {
+        foreach ($this->ways as $way) {
             $way->checkRoutes($routes);
         }
     }
@@ -124,7 +131,7 @@ final readonly class AuthPackage implements Package
 
         return [
             $codes,
-            ...array_merge(...array_map(static fn(SignInWay $way): array => $way->tables(), $this->methods->all())),
+            ...array_merge(...array_map(static fn(SignInWay $way): array => $way->tables(), $this->ways)),
         ];
     }
 
@@ -134,7 +141,7 @@ final readonly class AuthPackage implements Package
         return [
             OtpRequested::class,
             EmailReplaced::class,
-            ...array_merge(...array_map(static fn(SignInWay $way): array => $way->events(), $this->methods->all())),
+            ...array_merge(...array_map(static fn(SignInWay $way): array => $way->events(), $this->ways)),
         ];
     }
 
@@ -144,7 +151,7 @@ final readonly class AuthPackage implements Package
         $listeners = JobCollector::in(function (): void {
             Listen::to('OtpRequested', OtpNotification::class)->within('10 minutes');
             Listen::to('EmailReplaced', EmailReplacedNotification::class);
-            array_map(static fn(SignInWay $way) => $way->listen(), $this->methods->all());
+            array_map(static fn(SignInWay $way) => $way->listen(), $this->ways);
         }, self::class, 'Auth');
 
         return JobCollector::only(Listen::class, $listeners, self::class);
@@ -167,7 +174,7 @@ final readonly class AuthPackage implements Package
     {
         return [new Otps($transaction), ...array_merge(...array_map(
             static fn(SignInWay $way): array => $way->accountParts($transaction),
-            $this->methods->all(),
+            $this->ways,
         ))];
     }
 
@@ -176,7 +183,7 @@ final readonly class AuthPackage implements Package
     {
         return array_merge(...array_map(
             static fn(SignInWay $way): array => $way->endedByNewPassword($transaction, $outbox),
-            $this->methods->all(),
+            $this->ways,
         ));
     }
 
@@ -185,7 +192,7 @@ final readonly class AuthPackage implements Package
     {
         return array_merge(...array_map(
             fn(SignInWay $way): array => $way->renewals($transaction, $this->settings->secrets),
-            $this->methods->all(),
+            $this->ways,
         ));
     }
 
@@ -200,7 +207,7 @@ final readonly class AuthPackage implements Package
 
         return array_merge($common, ...array_map(
             static fn(SignInWay $way): array => $way->objects($services),
-            $this->methods->all(),
+            $this->ways,
         ));
     }
 
@@ -209,7 +216,7 @@ final readonly class AuthPackage implements Package
         $endedByNewPassword = $this->partsEndedByNewPassword($transaction, $outbox);
         $endedByErasure = array_map(
             static fn(SignInWay $way): array => $way->endedByErasure($transaction),
-            $this->methods->all(),
+            $this->ways,
         );
 
         return new Credentials(

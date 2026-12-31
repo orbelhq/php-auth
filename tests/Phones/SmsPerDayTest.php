@@ -15,12 +15,10 @@ final class SmsPerDayTest extends TestCase
     public function testSendsNoMoreCodesThanTheProjectAllows(): void
     {
         $project = UserPhone::projectWithSms();
-        $token = $project->signIn();
 
-        $last = self::askForNewPhones($project, $token, 12);
-        $refused = self::askForNewPhones($project, $token, 1);
+        $statuses = self::askForNewPhones($project, 13);
 
-        self::assertSame([202, 429], [$last, $refused]);
+        self::assertSame([...array_fill(0, 12, 202), 429], $statuses);
         self::assertSame(1, $project->logs->count('excess_rate_limit_exceeded'));
     }
 
@@ -29,13 +27,13 @@ final class SmsPerDayTest extends TestCase
         $project = UserPhone::projectWithSms();
         new UserPhone($project)->askFor();
 
-        self::assertSame(202, self::askForNewPhones($project, $project->signIn(), 12));
+        self::assertNotContains(429, self::askForNewPhones($project, 12));
     }
 
     public function testRefusesAnUnknownPhoneAlikeOnceTheDayIsOver(): void
     {
         $project = UserPhone::projectWithSms();
-        self::askForNewPhones($project, $project->signIn(), 12);
+        self::askForNewPhones($project, 12);
 
         self::assertSame(429, new UserPhone($project)->askFor()->status);
     }
@@ -43,22 +41,26 @@ final class SmsPerDayTest extends TestCase
     public function testBeginsAgainAfterADay(): void
     {
         $project = UserPhone::projectWithSms();
-        self::askForNewPhones($project, $project->signIn(), 12);
+        self::askForNewPhones($project, 12);
         $project->clock->advance('24 hours');
 
-        self::assertSame(202, self::askForNewPhones($project, $project->signIn(), 1));
+        self::assertSame([202], self::askForNewPhones($project, 1));
     }
 
-    /** @return int the last status */
-    private static function askForNewPhones(AuthProject $project, string $token, int $number): int
+    /**
+     * Ada asks for the first ones, then Tom: one user cannot ask for all of them.
+     *
+     * @return list<int> the statuses
+     */
+    private static function askForNewPhones(AuthProject $project, int $number): array
     {
-        $status = 0;
+        $project->post('/v1/users', ['email' => 'tom@example.com', 'password' => AuthProject::PASSWORD]);
+        $tokens = [$project->signIn(), $project->signIn(email: 'tom@example.com')];
 
-        for ($phone = 1; $phone <= $number; $phone++) {
+        return array_map(static function (int $phone) use ($project, $tokens): int {
             $wanted = new UserPhone($project, sprintf('+141655501%02d', $phone));
-            $status = $wanted->askFor('/v1/phone/change', $token)->status;
-        }
 
-        return $status;
+            return $wanted->askFor('/v1/phone/change', $tokens[$phone > 10 ? 1 : 0])->status;
+        }, range(1, $number));
     }
 }

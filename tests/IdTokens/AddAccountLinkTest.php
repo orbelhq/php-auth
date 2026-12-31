@@ -48,6 +48,21 @@ final class AddAccountLinkTest extends TestCase
         self::assertSame([409, 'account_already_linked'], [$refused->status, $refused->code]);
     }
 
+    public function testKeepsTwentyLinksPerUser(): void
+    {
+        $user = UserIdToken::of(UserIdToken::project());
+        $token = $user->project->signIn();
+
+        for ($number = 1; $number <= 19; $number++) {
+            $user->with(['sub' => "account {$number}"])->link($token);
+        }
+
+        $last = [$user->link($token), $user->with(['sub' => 'account 21'])->link($token)];
+        self::assertSame([201, 409], array_column($last, 'status'));
+        self::assertSame('too_many_account_links', $last[1]->code);
+        self::assertSame(201, $user->with(['sub' => 'of Tom', 'email' => 'other@gmail.com'])->signIn()->status);
+    }
+
     public function testRefusesAWrongToken(): void
     {
         $user = UserIdToken::of(UserIdToken::project());

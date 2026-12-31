@@ -23,6 +23,8 @@ final readonly class AccountLinks implements AccountPart
     /** The owner of a link that is removed, and whose token waits for Apple. */
     public const string NOBODY = '';
 
+    private const int MAX_PER_USER = 20;
+
     private const string FIND = 'SELECT user_id FROM account_links WHERE provider = ? AND subject = ?';
 
     private const string ADD = 'INSERT INTO account_links (id, provider, subject, user_id, created_at) '
@@ -44,8 +46,15 @@ final readonly class AccountLinks implements AccountPart
         return ($this->transaction->rows($find)[0] ?? null)?->text('user_id');
     }
 
+    /** The links that arrive together wait for each other: none goes beyond the maximum. */
     public function add(string $userId, Identity $identity): AccountLinkView
     {
+        $this->transaction->lock("account_links {$userId}");
+
+        if (count($this->providersOf($userId)) >= self::MAX_PER_USER) {
+            throw AuthProblem::tooManyAccountLinks();
+        }
+
         $view = new AccountLinkView(
             AccountLinkId::new(),
             $identity->provider->value,

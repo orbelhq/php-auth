@@ -39,6 +39,7 @@ final readonly class PasskeyObjects
                 $this->requests,
                 $this->passkeys,
                 $this->services->users,
+                $this->services->phones(),
             ),
             AddPasskey::class => new AddPasskey(
                 $this->services->core->transaction,

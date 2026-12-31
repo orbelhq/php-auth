@@ -62,11 +62,17 @@ final readonly class AuthSettings
         return ClientIds::read($this->given, $providers);
     }
 
-    /** @return ?AppleKey null when nothing needs it */
+    /** @return ?AppleKey null without the button of Apple, and on the machine of a developer who has no key */
     public function appleKey(ClientIds $clientIds): ?AppleKey
     {
         return $clientIds->isUsed(IdentityProvider::Apple)
             ? AppleKey::read($this->given)
-            : AppleKey::readIfGiven($this->given);
+            : null;
+    }
+
+    /** @return ?AppleKey null when the project never had the button of Apple */
+    public function givenAppleKey(): ?AppleKey
+    {
+        return AppleKey::readIfGiven($this->given);
     }
 }

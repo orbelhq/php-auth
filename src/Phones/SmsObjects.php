@@ -40,7 +40,7 @@ final readonly class SmsObjects
         return [
             SendSmsOtp::class => $this->sendOtp(),
             SignInWithSmsOtp::class => $this->signIn(),
-            ChangePhone::class => new ChangePhone($this->sender),
+            ChangePhone::class => new ChangePhone($this->sender, $core->counter),
             ConfirmPhone::class => new ConfirmPhone(
                 $this->services->contactChange(ConfirmPhone::class),
                 $this->change(),

@@ -16,6 +16,7 @@ use Orbel\SignIn\Otps\OtpOutbox;
 use Orbel\SignIn\Otps\Otps;
 use Orbel\SignIn\Otps\OtpSender;
 use Orbel\SignIn\Otps\OtpSignIn;
+use Orbel\SignIn\Phones\Phones;
 
 /**
  * What several actions share, built with what the core lends.
@@ -51,6 +52,12 @@ final readonly class AuthServices
         $limits = new OtpLimits($core->counter, $settings->otpsPerIp);
         $this->outbox = new OtpOutbox($this->otps, $core->outbox);
         $this->sender = new OtpSender($core->transaction, $limits, $this->outbox);
+    }
+
+    /** @return ?Phones null when the project sends no code by SMS */
+    public function phones(): ?Phones
+    {
+        return $this->methods->has('smsOtp') ? new Phones($this->core->transaction) : null;
     }
 
     public function userCreator(): UserCreator

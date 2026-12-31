@@ -37,26 +37,24 @@ final class AuthProblem
 
     public static function invalidPhone(): Problem
     {
-        $sentence = 'is written whole, with the code of its country, such as +2250707070707';
+        $sentence = 'is a mobile, written whole with the code of its country, such as +2250707070707';
 
         return Problem::invalid([new Fault('phone', 'invalid_phone', $sentence)]);
     }
 
     public static function countryNotSupported(): Problem
     {
-        $sentence = 'No SMS leaves to the phones of this country, or of this kind.';
+        $sentence = 'No SMS leaves to the phones of this country.';
 
         return new Problem(422, 'country_not_supported', $sentence);
     }
 
-    public static function contactRequired(): Problem
+    public static function oneContactRequired(): Problem
     {
-        return Problem::invalid([new Fault('email', 'required', 'is required, or phone')]);
-    }
-
-    public static function twoContacts(): Problem
-    {
-        return Problem::invalid([new Fault('phone', Fault::UNKNOWN_FIELD, 'does not go with email: send one of them')]);
+        return Problem::invalid([
+            new Fault('email', 'exactly_one_required', 'or phone is required, and not both'),
+            new Fault('phone', 'exactly_one_required', 'or email is required, and not both'),
+        ]);
     }
 
     /** The same for all the reasons: a stranger learns nothing. */
@@ -102,6 +100,13 @@ final class AuthProblem
         $sentence = 'An account has this email already. Sign in as usual, then link this account to it.';
 
         return new Problem(409, 'account_exists', $sentence);
+    }
+
+    public static function tooManyAccountLinks(): Problem
+    {
+        $sentence = 'This account has 20 linked accounts. Remove one first.';
+
+        return new Problem(409, 'too_many_account_links', $sentence);
     }
 
     public static function accountAlreadyLinked(): Problem
