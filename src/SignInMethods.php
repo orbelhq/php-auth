@@ -7,6 +7,9 @@ namespace Orbel\SignIn;
 use LogicException;
 use Orbel\Package\DeclaredFile;
 use Orbel\SignIn\Authenticators\SecondProof;
+use Orbel\SignIn\Otps\EmailOtp;
+use Orbel\SignIn\Phones\EmailAndSmsOtp;
+use Orbel\SignIn\Phones\SmsOtp;
 
 /**
  * What a project writes in its file `SignInMethods.php`.
@@ -61,9 +64,17 @@ final class SignInMethods
         return $secondProof;
     }
 
-    /** @return list<SignInWay> */
+    /** @return list<SignInWay> two lines that share their addresses count as one */
     public function all(): array
     {
-        return array_values($this->ways);
+        [$email, $sms] = [$this->ways['emailOtp'] ?? null, $this->ways['smsOtp'] ?? null];
+
+        if (!$email instanceof EmailOtp || !$sms instanceof SmsOtp) {
+            return array_values($this->ways);
+        }
+
+        $others = array_diff_key($this->ways, ['emailOtp' => true, 'smsOtp' => true]);
+
+        return [new EmailAndSmsOtp($email, $sms), ...array_values($others)];
     }
 }

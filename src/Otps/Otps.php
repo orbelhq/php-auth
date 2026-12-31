@@ -43,8 +43,7 @@ final readonly class Otps implements AccountPart
 
     public function add(OtpRequest $request, DateTimeImmutable $now): OtpSent
     {
-        $isMessage = $request->purpose === OtpPurpose::EmailReplaced;
-        $end = $now->modify($isMessage ? self::TIME_OF_A_MESSAGE : self::TIME);
+        $end = $now->modify($request->purpose->hasACode() ? self::TIME : self::TIME_OF_A_MESSAGE);
         $id = bin2hex(random_bytes(self::BYTES_OF_AN_ID));
         $this->transaction->execute(
             self::ADD,

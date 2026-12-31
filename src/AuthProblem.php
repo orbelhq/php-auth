@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Orbel\SignIn;
 
 use Orbel\Http\Message\Problem;
+use Orbel\Validation\Fault;
 
 /** @internal */
 final class AuthProblem
@@ -27,6 +28,35 @@ final class AuthProblem
         $sentence = 'This account has an authenticator application already. Give its code, or a recovery code.';
 
         return new Problem(409, 'authenticator_exists', $sentence);
+    }
+
+    public static function phoneTaken(): Problem
+    {
+        return new Problem(409, 'phone_taken', 'Another account has this phone.');
+    }
+
+    public static function invalidPhone(): Problem
+    {
+        $sentence = 'is written whole, with the code of its country, such as +2250707070707';
+
+        return Problem::invalid([new Fault('phone', 'invalid_phone', $sentence)]);
+    }
+
+    public static function countryNotSupported(): Problem
+    {
+        $sentence = 'No SMS leaves to the phones of this country, or of this kind.';
+
+        return new Problem(422, 'country_not_supported', $sentence);
+    }
+
+    public static function contactRequired(): Problem
+    {
+        return Problem::invalid([new Fault('email', 'required', 'is required, or phone')]);
+    }
+
+    public static function twoContacts(): Problem
+    {
+        return Problem::invalid([new Fault('phone', Fault::UNKNOWN_FIELD, 'does not go with email: send one of them')]);
     }
 
     /** It does not say whether this device has a PIN. */

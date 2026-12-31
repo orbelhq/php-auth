@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Orbel\SignIn\Otps;
 
 /** @internal */
-final class SendOtpInput
+final class SendEmailOtpInput
 {
     public string $email;
 }

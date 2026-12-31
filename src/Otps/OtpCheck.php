@@ -26,4 +26,16 @@ final readonly class OtpCheck
 
         return $request;
     }
+
+    /** @return string the contact that the code proves, to nobody else than the caller who asked for it */
+    public function checkOwn(Caller $caller, ReceivedCode $received): string
+    {
+        $request = $this->check($caller, $received);
+
+        if ($request->userId !== $caller->id) {
+            throw AuthProblem::wrongCode();
+        }
+
+        return $request->contact;
+    }
 }

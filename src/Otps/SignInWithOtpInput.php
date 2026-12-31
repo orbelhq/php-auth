@@ -7,7 +7,7 @@ namespace Orbel\SignIn\Otps;
 use Orbel\Validation\Length;
 
 /** @internal */
-final class SignInWithEmailOtpInput
+final class SignInWithOtpInput
 {
     public string $id;
 

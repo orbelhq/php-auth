@@ -16,7 +16,7 @@ use Orbel\Persistence\Transaction;
 use Orbel\Routing\Route;
 use Orbel\Security\Mfa;
 use Orbel\SignIn\Emails\EmailReplacedNotification;
-use Orbel\SignIn\Emails\Events\EmailReplaced;
+use Orbel\SignIn\Otps\Events\EmailReplaced;
 use Orbel\SignIn\Otps\Events\OtpRequested;
 use Orbel\SignIn\Otps\OtpNotification;
 use Orbel\SignIn\Otps\Otps;
@@ -125,15 +125,20 @@ final readonly class AuthPackage implements Package
     #[Override]
     public function events(): array
     {
-        return [OtpRequested::class, EmailReplaced::class];
+        return [
+            OtpRequested::class,
+            EmailReplaced::class,
+            ...array_merge(...array_map(static fn(SignInWay $way): array => $way->events(), $this->methods->all())),
+        ];
     }
 
     #[Override]
     public function listeners(): array
     {
-        $listeners = JobCollector::in(static function (): void {
+        $listeners = JobCollector::in(function (): void {
             Listen::to('OtpRequested', OtpNotification::class)->within('10 minutes');
             Listen::to('EmailReplaced', EmailReplacedNotification::class);
+            array_map(static fn(SignInWay $way) => $way->listen(), $this->methods->all());
         }, self::class, 'Auth');
 
         return JobCollector::only(Listen::class, $listeners, self::class);

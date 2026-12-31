@@ -14,17 +14,32 @@ use Orbel\Security\AccountPart;
  *
  * @internal
  */
-interface SignInWay
+abstract class SignInWay
 {
     /** @return list<Route> */
-    public function routes(): array;
-
-    /** @return list<PackageTable> */
-    public function tables(): array;
-
-    /** @return list<AccountPart> */
-    public function accountParts(Transaction $transaction): array;
+    abstract public function routes(): array;
 
     /** @return array<class-string, object> its actions */
-    public function objects(AuthServices $services): array;
+    abstract public function objects(AuthServices $services): array;
+
+    /** @return list<PackageTable> */
+    public function tables(): array
+    {
+        return [];
+    }
+
+    /** @return list<class-string> what its actions record */
+    public function events(): array
+    {
+        return [];
+    }
+
+    /** Writes `Listen::to(…)` for each of these events. */
+    public function listen(): void {}
+
+    /** @return list<AccountPart> */
+    public function accountParts(Transaction $transaction): array
+    {
+        return [];
+    }
 }

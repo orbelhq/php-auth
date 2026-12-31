@@ -13,7 +13,7 @@ use Orbel\SignIn\SignInWay;
 use Override;
 
 /** @internal */
-final readonly class Pin implements SignInWay
+final class Pin extends SignInWay
 {
     private const string TABLE = __DIR__ . '/../../stubs/create_pins.sql';
 

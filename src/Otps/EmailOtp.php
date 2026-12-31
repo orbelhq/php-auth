@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Orbel\SignIn\Otps;
 
-use Orbel\Persistence\Transaction;
 use Orbel\Routing\Route;
 use Orbel\Routing\RouteCollector;
 use Orbel\SignIn\AuthServices;
@@ -12,13 +11,13 @@ use Orbel\SignIn\SignInWay;
 use Override;
 
 /** @internal */
-final readonly class EmailOtp implements SignInWay
+final class EmailOtp extends SignInWay
 {
     #[Override]
     public function routes(): array
     {
         return RouteCollector::in(static function (): void {
-            Route::post('/v1/otps', SendOtp::class, 202)->public()->outsideTransaction();
+            Route::post('/v1/otps', SendEmailOtp::class, 202)->public()->outsideTransaction();
             Route::post('/v1/otp-sessions', SignInWithEmailOtp::class, 201)
                 ->public()
                 ->outsideTransaction()
@@ -26,31 +25,22 @@ final readonly class EmailOtp implements SignInWay
         }, self::class)->routes;
     }
 
-    /** The one of the codes is always there: a new password needs it too. */
-    #[Override]
-    public function tables(): array
-    {
-        return [];
-    }
-
-    #[Override]
-    public function accountParts(Transaction $transaction): array
-    {
-        return [];
-    }
-
     #[Override]
     public function objects(AuthServices $services): array
     {
         return [
-            SendOtp::class => new SendOtp($services->sender, $services->users),
-            SignInWithEmailOtp::class => new SignInWithEmailOtp(
-                $services->core->transaction,
-                $services->check,
-                $services->otps,
-                $services->users,
-                $services->core->sessionsFor(SignInWithEmailOtp::class),
-            ),
+            SendEmailOtp::class => $this->sendOtp($services),
+            SignInWithEmailOtp::class => $this->signIn($services),
         ];
+    }
+
+    public function sendOtp(AuthServices $services): SendEmailOtp
+    {
+        return new SendEmailOtp($services->sender, $services->users);
+    }
+
+    public function signIn(AuthServices $services): SignInWithEmailOtp
+    {
+        return new SignInWithEmailOtp($services->otpSignIn(SignInWithEmailOtp::class));
     }
 }

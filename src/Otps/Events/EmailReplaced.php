@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Orbel\SignIn\Emails\Events;
+namespace Orbel\SignIn\Otps\Events;
 
 /**
  * The row of `otps` holds the old email, not the event (V5).

@@ -18,7 +18,7 @@ use Orbel\SignIn\SignInWay;
 use Override;
 
 /** The second proof that each sign in then asks: the code of an application, or a recovery code. */
-final class SecondProof implements SignInWay
+final class SecondProof extends SignInWay
 {
     private const string STUBS = __DIR__ . '/../../stubs';
 

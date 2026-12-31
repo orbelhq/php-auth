@@ -6,6 +6,7 @@ namespace Orbel\SignIn;
 
 use Orbel\SignIn\Authenticators\SecondProof;
 use Orbel\SignIn\Otps\EmailOtp;
+use Orbel\SignIn\Phones\SmsOtp;
 use Orbel\SignIn\Pins\Pin;
 
 /** The other ways to sign in, one on each line of `EntryPoints/SignInMethods.php`. */
@@ -15,6 +16,19 @@ final class SignInMethod
     public static function emailOtp(): void
     {
         SignInMethods::add('emailOtp', new EmailOtp());
+    }
+
+    /**
+     * A code that arrives by SMS, on a phone of these countries.
+     *
+     * @param string ...$countries of ISO 3166, such as `CI`
+     */
+    public static function smsOtp(string ...$countries): SmsOtp
+    {
+        $line = new SmsOtp(array_values($countries));
+        SignInMethods::add('smsOtp', $line);
+
+        return $line;
     }
 
     /** A few digits that open a session again, on a device that already signed in. */

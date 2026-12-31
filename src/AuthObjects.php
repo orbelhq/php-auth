@@ -47,17 +47,11 @@ final readonly class AuthObjects
     /** @return array<class-string, object> */
     private function ofEmails(): array
     {
-        $change = new EmailChange(
-            $this->services->core->transaction,
-            $this->services->otps,
-            $this->services->users,
-            $this->services->core->sessionsFor(ConfirmEmail::class),
-            $this->services->core->outbox,
-        );
+        $change = new EmailChange($this->services->users, $this->services->core->transaction);
 
         return [
             ChangeEmail::class => new ChangeEmail($this->services->sender, $this->services->users),
-            ConfirmEmail::class => new ConfirmEmail($this->services->check, $change),
+            ConfirmEmail::class => new ConfirmEmail($this->services->contactChange(ConfirmEmail::class), $change),
             EmailReplacedNotification::class => new EmailReplacedNotification(
                 $this->services->core->transaction,
                 $this->services->settings->service,

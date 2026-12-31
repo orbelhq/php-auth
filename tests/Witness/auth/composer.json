@@ -1,0 +1,19 @@
+{
+    "name": "orbel/auth-witness",
+    "description": "The small API with accounts that the common tests call.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "giggsey/libphonenumber-for-php-lite": "^9.0",
+        "orbel/auth": "@dev",
+        "orbel/framework": "^4.0@dev"
+    },
+    "autoload": {
+        "psr-4": {
+            "Members\\": "src/"
+        }
+    },
+    "scripts": {
+        "post-autoload-dump": "sh complete.sh"
+    }
+}

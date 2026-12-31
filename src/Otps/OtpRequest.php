@@ -16,4 +16,10 @@ final readonly class OtpRequest
         public string $userId,
         public string $contact = '',
     ) {}
+
+    /** Without a user, so that nothing cuts it: this message must leave (J32). */
+    public static function toOldContact(OtpPurpose $purpose, string $contact): self
+    {
+        return new self($purpose, '', $contact);
+    }
 }

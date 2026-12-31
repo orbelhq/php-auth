@@ -143,7 +143,11 @@ final readonly class AuthProject
     /** @param string $address the one that sends the code */
     public function receiveCode(string $address, string $email = self::EMAIL, string $token = ''): EmailedCode
     {
-        $asked = $this->post($address, ['email' => $email], $token);
+        return $this->receiveCodeOf($this->post($address, ['email' => $email], $token));
+    }
+
+    public function receiveCodeOf(TestAnswer $asked): EmailedCode
+    {
         preg_match('/\b\d{8}\b/', $this->messages(), $code);
 
         return new EmailedCode(Json::text($asked->body['id'] ?? ''), $code[0] ?? '');
@@ -181,6 +185,12 @@ final readonly class AuthProject
         }
 
         return $counted;
+    }
+
+    /** What only time or another version of the project does. */
+    public function change(string $sql): void
+    {
+        new PDO($this->database)->exec($sql);
     }
 
     /** @return list<mixed> the first column of each row */

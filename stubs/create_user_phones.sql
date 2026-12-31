@@ -1,0 +1,4 @@
+CREATE TABLE user_phones (
+  phone VARCHAR(16) PRIMARY KEY,
+  user_id VARCHAR(255) NOT NULL UNIQUE
+);

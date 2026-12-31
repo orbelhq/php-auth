@@ -9,7 +9,7 @@ use Orbel\SignIn\Tests\AuthProject;
 use Orbel\SignIn\Tests\ForgivingUsers;
 use PHPUnit\Framework\TestCase;
 
-final class SendOtpTest extends TestCase
+final class SendEmailOtpTest extends TestCase
 {
     public function testAnswersTheSameWhenNobodyHasThisEmail(): void
     {
