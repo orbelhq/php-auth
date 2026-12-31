@@ -10,7 +10,7 @@ complete() {
 
 take() {
     mkdir -p "$(dirname "$1/$3")"
-    cp -r "$2/$3" "$1/$3"
+    cp -r "$2/$3" "$(dirname "$1/$3")"
 }
 
 take google-and-apple new-accounts src/Users/Infrastructure/AuthUserCreator.php

@@ -45,6 +45,7 @@
     "require": {
         "php": ">=8.5",
         "ext-apcu": "*",
+        "ext-mbstring": "*",
         "ext-openssl": "*",
         "orbel/framework": "4.0.x-dev"
     },
