@@ -27,27 +27,41 @@ final readonly class AuthSettings
 
     private const array USUAL = ['OTPS_PER_IP' => '30', 'SERVICE_NAME' => 'app'];
 
-    public Secrets $secrets;
+    private Settings $withUsual;
 
-    private function __construct(
-        public AuthKeys $keys,
-        public int $otpsPerIp,
-        public string $service,
-        private Settings $given,
-    ) {
-        $this->secrets = $keys->secretsFor('auth secrets');
+    public function __construct(private Settings $given)
+    {
+        $this->withUsual = $given->withUsual(self::USUAL);
     }
 
-    public static function read(Settings $given): self
+    /** @return array<string, string> what a project without any setting needs to run its tests */
+    public static function forTests(): array
     {
-        $settings = $given->withUsual(self::USUAL);
+        return [
+            'AUTH_KEY' => bin2hex(random_bytes(32)),
+            'GOOGLE_CLIENT_IDS' => 'test',
+            'APPLE_CLIENT_IDS' => 'test',
+        ];
+    }
 
-        return new self(
-            AuthKeys::of($settings->text('AUTH_KEY')),
-            $settings->integer('OTPS_PER_IP', min: 1),
-            $settings->text('SERVICE_NAME'),
-            $given,
-        );
+    public function keys(): AuthKeys
+    {
+        return AuthKeys::of($this->withUsual->text('AUTH_KEY'));
+    }
+
+    public function secrets(): Secrets
+    {
+        return $this->keys()->secretsFor('auth secrets');
+    }
+
+    public function otpsPerIp(): int
+    {
+        return $this->withUsual->integer('OTPS_PER_IP', min: 1);
+    }
+
+    public function service(): string
+    {
+        return $this->withUsual->text('SERVICE_NAME');
     }
 
     /** Only `SignInMethod::passkey()` asks for it: a project without this line has no domain to give. */

@@ -36,7 +36,7 @@ final readonly class SmsObjects
     public function all(): array
     {
         $core = $this->services->core;
-        $service = $this->services->settings->service;
+        $service = $this->services->settings->service();
 
         return [
             SendSmsOtp::class => $this->sendOtp(),

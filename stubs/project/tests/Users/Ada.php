@@ -12,13 +12,19 @@ use Orbel\Testing\TestAnswer;
 use Orbel\Testing\TestProject;
 
 /** A user that the team created, and who signs in as a client of the API does. */
-final readonly class Ada
+final class Ada
 {
     public const string EMAIL = 'ada@example.com';
 
     public const string PASSWORD = 'violet-harbour-42';
 
-    private function __construct(private TestProject $api, public UserId $id, public string $temporaryPassword) {}
+    private ?AuthenticatorApp $app = null;
+
+    private function __construct(
+        private readonly TestProject $api,
+        public readonly UserId $id,
+        public readonly string $temporaryPassword,
+    ) {}
 
     public static function createdIn(TestProject $api): self
     {
@@ -50,7 +56,22 @@ final readonly class Ada
     /** @param array<string, string> $more */
     public function signIn(string $password, array $more = []): TestAnswer
     {
-        return $this->api->post('/v1/sessions', ['email' => self::EMAIL, 'password' => $password] + $more);
+        $answer = $this->api->post('/v1/sessions', $more + ['email' => self::EMAIL, 'password' => $password]);
+
+        return $answer->status === 202 ? $this->giveSecondProof($answer->body) : $answer;
+    }
+
+    /**
+     * Only in a project that asks for the MFA. The first time, she adds her application.
+     *
+     * @param array<mixed> $step
+     */
+    private function giveSecondProof(array $step): TestAnswer
+    {
+        $fields = ['mfaToken' => $step['mfaToken'] ?? ''];
+        $this->app ??= new AuthenticatorApp($this->api->post('/v1/authenticators', $fields)->body);
+
+        return $this->api->post('/v1/mfa-sessions', ['code' => $this->app->nextCode($step), ...$fields]);
     }
 
     public function openSessions(): int

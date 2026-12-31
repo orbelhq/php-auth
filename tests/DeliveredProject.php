@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Orbel\SignIn\Tests;
 
+use Composer\Autoload\ClassLoader;
 use FilesystemIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -20,13 +21,13 @@ final readonly class DeliveredProject
     private const string PHPUNIT = <<<'XML'
         <phpunit bootstrap="start.php">
             <testsuites><testsuite name="project"><directory>tests</directory></testsuite></testsuites>
-            <php><env name="LOG_LEVEL" value="info"/><env name="AUTH_KEY" value="%s"/></php>
+            <php><env name="LOG_LEVEL" value="info"/></php>
         </phpunit>
         XML;
 
     private const string START = <<<'PHP'
         <?php
-        $loader = require '%s/vendor/autoload.php';
+        $loader = require '%s/autoload.php';
         $loader->addPsr4('App\\', __DIR__ . '/src/');
         $loader->addPsr4('App\\Tests\\', __DIR__ . '/tests/');
         PHP;
@@ -46,8 +47,14 @@ final readonly class DeliveredProject
         }
 
         $this->addTables();
-        $this->write('phpunit.xml', sprintf(self::PHPUNIT, AuthProject::KEY));
-        $this->write('start.php', sprintf(self::START, (string) realpath(self::PACKAGE)));
+        $this->write('phpunit.xml', self::PHPUNIT);
+        $this->write('start.php', sprintf(self::START, self::vendor()));
+    }
+
+    /** The one of the package alone, or of the project that holds a copy of it. */
+    private static function vendor(): string
+    {
+        return (string) array_key_first(ClassLoader::getRegisteredLoaders());
     }
 
     private function addTables(): void
@@ -72,7 +79,7 @@ final readonly class DeliveredProject
     /** @return string what PHPUnit shows for the tests of the project, with the logs */
     public function runTests(string $folder = 'tests'): string
     {
-        $phpunit = (string) realpath(self::PACKAGE . '/vendor/bin/phpunit');
+        $phpunit = self::vendor() . '/bin/phpunit';
         $shown = "{$this->folder}/shown.txt";
         $process = proc_open([PHP_BINARY, $phpunit, $folder], [1 => ['file', $shown, 'w']], $pipes, $this->folder);
 

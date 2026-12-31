@@ -94,7 +94,7 @@ final class LinkedAccounts extends SignInWay
         $apple = $key === null ? null : new AppleApi($key);
 
         return [RevokeAppleToken::class => new RevokeAppleToken(
-            new AppleTokens($core->transaction, $this->settings->secrets, $links, $apple),
+            new AppleTokens($core->transaction, $this->settings->secrets(), $links, $apple),
         )];
     }
 }
