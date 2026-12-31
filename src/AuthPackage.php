@@ -13,15 +13,12 @@ use Orbel\Package\PackageTable;
 use Orbel\Package\Services;
 use Orbel\Persistence\Transaction;
 use Orbel\Routing\Route;
-use Orbel\Routing\RouteCollector;
 use Orbel\Security\Mfa;
 use Orbel\SignIn\Emails\EmailReplacedNotification;
 use Orbel\SignIn\Emails\Events\EmailReplaced;
 use Orbel\SignIn\Otps\Events\OtpRequested;
 use Orbel\SignIn\Otps\OtpNotification;
 use Orbel\SignIn\Otps\Otps;
-use Orbel\SignIn\Otps\SendOtp;
-use Orbel\SignIn\Otps\SignInWithEmailOtp;
 use Override;
 
 /** @internal */
@@ -64,17 +61,7 @@ final readonly class AuthPackage implements Package
     #[Override]
     public function routes(): array
     {
-        if (!$this->methods->has('emailOtp')) {
-            return [];
-        }
-
-        return RouteCollector::in(static function (): void {
-            Route::post('/v1/otps', SendOtp::class, 202)->public()->outsideTransaction();
-            Route::post('/v1/otp-sessions', SignInWithEmailOtp::class, 201)
-                ->public()
-                ->outsideTransaction()
-                ->limitSignInAttempts('id');
-        }, self::class)->routes;
+        return array_merge(...array_map(static fn(SignInWay $way): array => $way->routes(), $this->methods->all()));
     }
 
     #[Override]
@@ -109,7 +96,12 @@ final readonly class AuthPackage implements Package
     #[Override]
     public function tables(): array
     {
-        return [new PackageTable(dirname(__DIR__) . '/stubs/create_otps.sql', self::COMMAND, Otps::oldRows())];
+        $codes = new PackageTable(dirname(__DIR__) . '/stubs/create_otps.sql', self::COMMAND, Otps::oldRows());
+
+        return [
+            $codes,
+            ...array_merge(...array_map(static fn(SignInWay $way): array => $way->tables(), $this->methods->all())),
+        ];
     }
 
     #[Override]
@@ -144,7 +136,10 @@ final readonly class AuthPackage implements Package
     #[Override]
     public function accountParts(Transaction $transaction): array
     {
-        return [new Otps($transaction)];
+        return [new Otps($transaction), ...array_merge(...array_map(
+            static fn(SignInWay $way): array => $way->accountParts($transaction),
+            $this->methods->all(),
+        ))];
     }
 
     #[Override]
@@ -156,6 +151,11 @@ final readonly class AuthPackage implements Package
     #[Override]
     public function objects(Services $core): array
     {
-        return new AuthObjects($core, $this->settings)->all();
+        $services = new AuthServices($core, $this->settings);
+
+        return array_merge(new AuthObjects($services)->all(), ...array_map(
+            static fn(SignInWay $way): array => $way->objects($services),
+            $this->methods->all(),
+        ));
     }
 }

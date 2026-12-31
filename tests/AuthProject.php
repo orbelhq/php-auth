@@ -92,6 +92,13 @@ final readonly class AuthProject
         ));
     }
 
+    public function delete(string $address, string $token): TestAnswer
+    {
+        $headers = ['authorization' => "Bearer {$token}"];
+
+        return $this->answer(new Request('DELETE', $address, $headers, IncomingBody::of('')));
+    }
+
     /** @param array<string, mixed> $fields */
     public function postFrom(string $ip, string $address, array $fields): TestAnswer
     {

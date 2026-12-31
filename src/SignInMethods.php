@@ -17,8 +17,8 @@ final class SignInMethods
     /** `SignInMethod::emailOtp()` is a whole instruction, so it finds here the file that is open. */
     private static ?self $open = null;
 
-    /** @var array<string, true> by name */
-    private array $names = [];
+    /** @var array<string, SignInWay> by the name of the line */
+    private array $ways = [];
 
     public static function in(?DeclaredFile $file): self
     {
@@ -34,21 +34,22 @@ final class SignInMethods
         return $reading;
     }
 
-    public static function add(string $name): void
+    public static function add(string $name, SignInWay $way): void
     {
         $file = self::$open ?? throw new LogicException(
             "SignInMethod::{$name}() is written in src/<Domain>/EntryPoints/SignInMethods.php (J20).",
         );
 
-        if (isset($file->names[$name])) {
+        if (isset($file->ways[$name])) {
             throw new LogicException("SignInMethods.php holds SignInMethod::{$name}() twice. Delete one (J22).");
         }
 
-        $file->names[$name] = true;
+        $file->ways[$name] = $way;
     }
 
-    public function has(string $name): bool
+    /** @return list<SignInWay> */
+    public function all(): array
     {
-        return isset($this->names[$name]);
+        return array_values($this->ways);
     }
 }

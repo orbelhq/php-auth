@@ -6,6 +6,8 @@ namespace Orbel\SignIn\Tests;
 
 use LogicException;
 use Orbel\Package\DeclaredFile;
+use Orbel\SignIn\Otps\EmailOtp;
+use Orbel\SignIn\Pins\Pin;
 use Orbel\SignIn\SignInMethod;
 use Orbel\SignIn\SignInMethods;
 use PHPUnit\Framework\TestCase;
@@ -14,9 +16,9 @@ final class SignInMethodsTest extends TestCase
 {
     public function testReadsTheLinesOfTheProject(): void
     {
-        $lines = SignInMethods::in(self::file('SignInMethod::emailOtp();'));
+        $lines = SignInMethods::in(self::file('SignInMethod::emailOtp(); SignInMethod::pin();'));
 
-        self::assertSame([true, false], [$lines->has('emailOtp'), $lines->has('smsOtp')]);
+        self::assertEquals([new EmailOtp(), new Pin()], $lines->all());
     }
 
     public function testRefusesTheSameLineTwice(): void

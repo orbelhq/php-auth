@@ -4,12 +4,21 @@ declare(strict_types=1);
 
 namespace Orbel\SignIn;
 
+use Orbel\SignIn\Otps\EmailOtp;
+use Orbel\SignIn\Pins\Pin;
+
 /** The other ways to sign in, one on each line of `EntryPoints/SignInMethods.php`. */
 final class SignInMethod
 {
     /** A code that arrives by email. */
     public static function emailOtp(): void
     {
-        SignInMethods::add('emailOtp');
+        SignInMethods::add('emailOtp', new EmailOtp());
+    }
+
+    /** A few digits that open a session again, on a device that already signed in. */
+    public static function pin(): void
+    {
+        SignInMethods::add('pin', new Pin());
     }
 }
