@@ -43,6 +43,7 @@ final readonly class AuthServices
     public function __construct(
         public Services $core,
         public AuthSettings $settings,
+        public SignInMethods $methods,
         array $endedByNewPassword,
     ) {
         $this->users = $core->project->ownObjectOf(UserProvider::class, 'J64') ?? throw new LogicException(

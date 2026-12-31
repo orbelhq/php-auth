@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Orbel\SignIn\IdTokens;
+
+use Orbel\Persistence\Outbox;
+use Orbel\Persistence\Statement;
+use Orbel\Persistence\Transaction;
+use Orbel\Security\AccountPart;
+use Orbel\SignIn\AuthProblem;
+use Orbel\SignIn\IdTokens\Events\AppleLinkRemoved;
+use Override;
+
+/**
+ * Which account of ours an account of Google or Apple opens, by its subject and never by its email (J50).
+ *
+ * @internal
+ */
+final readonly class AccountLinks implements AccountPart
+{
+    /** The owner of a link that is removed, and whose token waits for Apple. */
+    public const string NOBODY = '';
+
+    private const string FIND = 'SELECT user_id FROM account_links WHERE provider = ? AND subject = ?';
+
+    private const string ADD = 'INSERT INTO account_links (id, provider, subject, user_id, created_at) '
+        . 'VALUES (?, ?, ?, ?, ?)';
+
+    private const string KEPT_FOR_APPLE = 'SELECT id FROM account_links '
+        . 'WHERE id IN (?) AND apple_token IS NOT NULL';
+
+    /** Its own identifier replaces the subject: the same person can come back meanwhile. */
+    private const string LEAVE = "UPDATE account_links SET user_id = '', subject = id WHERE id = ?";
+
+    public function __construct(private Transaction $transaction, private Outbox $outbox) {}
+
+    /** @return ?string the user, null when nobody linked this account */
+    public function findUser(Identity $identity): ?string
+    {
+        $find = Statement::of(self::FIND, [$identity->provider, $identity->subject]);
+
+        return ($this->transaction->rows($find)[0] ?? null)?->text('user_id');
+    }
+
+    public function add(string $userId, Identity $identity): AccountLinkView
+    {
+        $view = new AccountLinkView(
+            AccountLinkId::new(),
+            $identity->provider->value,
+            $this->transaction->currentTime(),
+        );
+        $values = [$view->id, $identity->provider, $identity->subject, $userId, $view->createdAt];
+
+        return $this->transaction->insertOrIgnore(self::ADD, ...$values)
+            ? $view
+            : throw AuthProblem::accountAlreadyLinked();
+    }
+
+    /** @return array<string, string> the provider of each link of this user, by its identifier */
+    public function providersOf(string $userId): array
+    {
+        $find = Statement::of('SELECT id, provider FROM account_links WHERE user_id = ?', [$userId]);
+        $providers = [];
+
+        foreach ($this->transaction->rows($find) as $row) {
+            $providers[$row->text('id')] = $row->text('provider');
+        }
+
+        return $providers;
+    }
+
+    /** @param list<string> $ids */
+    public function remove(array $ids): void
+    {
+        if ($ids === []) {
+            return;
+        }
+
+        foreach ($this->transaction->rowsForUpdate(self::KEPT_FOR_APPLE, $ids) as $row) {
+            $id = $row->text('id');
+            $this->transaction->execute(self::LEAVE, $id);
+            $this->outbox->add("account_links {$id}", [new AppleLinkRemoved($id)]);
+        }
+
+        $this->transaction->execute('DELETE FROM account_links WHERE id IN (?) AND apple_token IS NULL', $ids);
+    }
+
+    #[Override]
+    public function revokeAll(string $userId): void
+    {
+        $this->remove(array_keys($this->providersOf($userId)));
+    }
+}

@@ -58,8 +58,7 @@ final readonly class Authenticators implements SecondStep
 
     public function remove(string $userId): void
     {
-        $this->transaction->execute('DELETE FROM authenticators WHERE user_id = ?', $userId);
-        $this->recoveryCodes->removeAll($userId);
+        new AuthenticatorErasure($this->transaction)->revokeAll($userId);
     }
 
     #[Override]

@@ -4,15 +4,17 @@ declare(strict_types=1);
 
 namespace Orbel\SignIn\Authenticators;
 
+use LogicException;
 use Orbel\Package\PackageTable;
-use Orbel\Persistence\Migration\Renewal;
 use Orbel\Persistence\Transaction;
 use Orbel\Routing\Route;
 use Orbel\Routing\RouteCollector;
 use Orbel\Security\FinishSignIn;
 use Orbel\Security\Mfa;
 use Orbel\SignIn\AuthServices;
+use Orbel\SignIn\IdTokens\SignInWithIdToken;
 use Orbel\SignIn\ResetMfa;
+use Orbel\SignIn\SecretRenewal;
 use Orbel\SignIn\Secrets;
 use Orbel\SignIn\SignInWay;
 use Override;
@@ -34,6 +36,13 @@ final class SecondProof extends SignInWay
      */
     public function exceptAfter(string ...$actions): self
     {
+        if (in_array(SignInWithIdToken::class, $actions, true)) {
+            throw new LogicException(
+                'SignInMethod::mfa()->exceptAfter(SignInWithIdToken::class): Google and Apple count for one proof. '
+                . 'Delete this exemption (J31).',
+            );
+        }
+
         $this->exempted = [...$this->exempted, ...array_values($actions)];
 
         return $this;
@@ -45,13 +54,11 @@ final class SecondProof extends SignInWay
         return new Mfa(new Authenticators($transaction, $secrets), $this->exempted);
     }
 
-    /**
-     * @internal
-     * @return list<Renewal>
-     */
+    /** @internal */
+    #[Override]
     public function renewals(Transaction $transaction, Secrets $secrets): array
     {
-        return [new AuthenticatorRenewal($transaction, $secrets)];
+        return [SecretRenewal::ofAuthenticators($transaction, $secrets)];
     }
 
     /** @internal */
@@ -83,6 +90,13 @@ final class SecondProof extends SignInWay
     public function accountParts(Transaction $transaction): array
     {
         return [];
+    }
+
+    /** @internal */
+    #[Override]
+    public function endedByErasure(Transaction $transaction): array
+    {
+        return [new AuthenticatorErasure($transaction)];
     }
 
     /** @internal */

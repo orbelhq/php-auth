@@ -1,0 +1,6 @@
+CREATE TABLE authenticators (
+  id VARCHAR(36) PRIMARY KEY,
+  user_id VARCHAR(255) NOT NULL UNIQUE,
+  secret VARCHAR(255) NOT NULL,
+  last_step BIGINT NOT NULL
+);

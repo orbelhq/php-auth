@@ -5,12 +5,25 @@ declare(strict_types=1);
 namespace Orbel\SignIn;
 
 use Orbel\Config\Settings;
+use Orbel\SignIn\IdTokens\AppleKey;
+use Orbel\SignIn\IdTokens\ClientIds;
+use Orbel\SignIn\IdTokens\IdentityProvider;
 use Orbel\SignIn\Passkeys\PasskeySite;
 
 /** @internal */
 final readonly class AuthSettings
 {
-    public const array NAMES = ['AUTH_KEY', 'OTPS_PER_IP', 'PASSKEY_DOMAIN', 'PASSKEY_ANDROID_CERTIFICATES'];
+    public const array NAMES = [
+        'AUTH_KEY',
+        'OTPS_PER_IP',
+        'PASSKEY_DOMAIN',
+        'PASSKEY_ANDROID_CERTIFICATES',
+        'GOOGLE_CLIENT_IDS',
+        'APPLE_CLIENT_IDS',
+        'APPLE_TEAM_ID',
+        'APPLE_KEY_ID',
+        'APPLE_PRIVATE_KEY',
+    ];
 
     private const array USUAL = ['OTPS_PER_IP' => '30', 'SERVICE_NAME' => 'app'];
 
@@ -41,5 +54,17 @@ final readonly class AuthSettings
     public function passkeySite(): PasskeySite
     {
         return PasskeySite::read($this->given);
+    }
+
+    /** @param list<IdentityProvider> $providers the ones that a line names */
+    public function clientIds(array $providers): ClientIds
+    {
+        return ClientIds::read($this->given, $providers);
+    }
+
+    /** @return ?AppleKey null on the machine of a developer who has none */
+    public function appleKey(): ?AppleKey
+    {
+        return AppleKey::read($this->given);
     }
 }

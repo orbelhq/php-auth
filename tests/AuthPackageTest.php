@@ -36,7 +36,17 @@ final class AuthPackageTest extends TestCase
     public function testNamesItsSettings(): void
     {
         self::assertSame(
-            ['AUTH_KEY', 'OTPS_PER_IP', 'PASSKEY_DOMAIN', 'PASSKEY_ANDROID_CERTIFICATES'],
+            [
+                'AUTH_KEY',
+                'OTPS_PER_IP',
+                'PASSKEY_DOMAIN',
+                'PASSKEY_ANDROID_CERTIFICATES',
+                'GOOGLE_CLIENT_IDS',
+                'APPLE_CLIENT_IDS',
+                'APPLE_TEAM_ID',
+                'APPLE_KEY_ID',
+                'APPLE_PRIVATE_KEY',
+            ],
             AuthPackage::settingNames(),
         );
     }

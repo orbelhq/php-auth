@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Orbel\SignIn;
 
 use Orbel\Package\PackageTable;
+use Orbel\Persistence\Migration\Renewal;
+use Orbel\Persistence\Outbox;
 use Orbel\Persistence\Transaction;
 use Orbel\Routing\Route;
 use Orbel\Security\AccountPart;
@@ -47,7 +49,19 @@ abstract class SignInWay
     }
 
     /** @return list<AccountPart> what stays after a new email, and not after a new password (J32) */
-    public function endedByNewPassword(Transaction $transaction): array
+    public function endedByNewPassword(Transaction $transaction, Outbox $outbox): array
+    {
+        return [];
+    }
+
+    /** @return list<AccountPart> what only leaves with the user */
+    public function endedByErasure(Transaction $transaction): array
+    {
+        return [];
+    }
+
+    /** @return list<Renewal> */
+    public function renewals(Transaction $transaction, Secrets $secrets): array
     {
         return [];
     }

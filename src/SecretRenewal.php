@@ -2,27 +2,54 @@
 
 declare(strict_types=1);
 
-namespace Orbel\SignIn\Authenticators;
+namespace Orbel\SignIn;
 
 use Closure;
 use Orbel\Persistence\Migration\Renewal;
 use Orbel\Persistence\Row;
 use Orbel\Persistence\Transaction;
-use Orbel\SignIn\Secrets;
 use Override;
 
 /**
- * Encrypts the secrets of the applications with the new `AUTH_KEY`, so that the old one can go (J44).
+ * Encrypts the secrets of a table with the new `AUTH_KEY`, so that the old one can go (J44).
  *
  * @internal
  */
-final readonly class AuthenticatorRenewal implements Renewal
+final readonly class SecretRenewal implements Renewal
 {
     private const int AT_ONCE = 1_000;
 
-    private const string FIND = 'SELECT id, secret FROM authenticators WHERE id > ? ORDER BY id LIMIT ' . self::AT_ONCE;
+    /**
+     * @param string $find the secrets after an identifier, in order
+     * @param string $change ends with the pairs of `CASE`, then the identifiers
+     */
+    private function __construct(
+        private Transaction $transaction,
+        private Secrets $secrets,
+        private string $find,
+        private string $change,
+    ) {}
 
-    public function __construct(private Transaction $transaction, private Secrets $secrets) {}
+    public static function ofAuthenticators(Transaction $transaction, Secrets $secrets): self
+    {
+        return new self(
+            $transaction,
+            $secrets,
+            'SELECT id, secret FROM authenticators WHERE id > ? ORDER BY id LIMIT ?',
+            'UPDATE authenticators SET secret = CASE id%s END WHERE id IN (?)',
+        );
+    }
+
+    public static function ofAppleTokens(Transaction $transaction, Secrets $secrets): self
+    {
+        return new self(
+            $transaction,
+            $secrets,
+            'SELECT id, apple_token AS secret FROM account_links WHERE id > ? AND apple_token IS NOT NULL '
+            . 'ORDER BY id LIMIT ?',
+            'UPDATE account_links SET apple_token = CASE id%s END WHERE id IN (?)',
+        );
+    }
 
     #[Override]
     public function run(): void
@@ -41,7 +68,7 @@ final readonly class AuthenticatorRenewal implements Renewal
 
         do {
             $last = $this->transaction->run(function () use ($last, $work): ?string {
-                $rows = $this->transaction->rowsForUpdate(self::FIND, $last);
+                $rows = $this->transaction->rowsForUpdate($this->find, $last, self::AT_ONCE);
                 $work($rows);
 
                 return array_last($rows)?->text('id');
@@ -51,7 +78,7 @@ final readonly class AuthenticatorRenewal implements Renewal
 
     /**
      * @param list<Row> $rows
-     * @return array<string, string> the secrets that change, by authenticator
+     * @return array<string, string> the secrets that change, by identifier
      */
     private function renewed(array $rows): array
     {
@@ -68,7 +95,7 @@ final readonly class AuthenticatorRenewal implements Renewal
         return $changed;
     }
 
-    /** @param array<string, string> $secrets by authenticator */
+    /** @param array<string, string> $secrets by identifier */
     private function store(array $secrets): void
     {
         if ($secrets === []) {
@@ -78,7 +105,7 @@ final readonly class AuthenticatorRenewal implements Renewal
         $whens = str_repeat(' WHEN ? THEN ?', count($secrets));
         $pairs = array_map(null, array_keys($secrets), $secrets);
         $this->transaction->execute(
-            "UPDATE authenticators SET secret = CASE id{$whens} END WHERE id IN (?)",
+            sprintf($this->change, $whens),
             ...array_merge(...$pairs),
             ...[array_keys($secrets)],
         );

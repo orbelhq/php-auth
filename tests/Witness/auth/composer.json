@@ -4,6 +4,7 @@
     "type": "project",
     "license": "MIT",
     "require": {
+        "firebase/php-jwt": "^7.0",
         "giggsey/libphonenumber-for-php-lite": "^9.0",
         "orbel/auth": "@dev",
         "orbel/framework": "^4.0@dev",

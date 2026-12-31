@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Orbel\SignIn\Phones;
 
+use Orbel\Persistence\Transaction;
 use Orbel\Routing\Route;
 use Orbel\Routing\RouteCollector;
 use Orbel\SignIn\AuthServices;
@@ -50,6 +51,12 @@ final class EmailAndSmsOtp extends SignInWay
     public function listen(): void
     {
         $this->sms->listen();
+    }
+
+    #[Override]
+    public function endedByErasure(Transaction $transaction): array
+    {
+        return $this->sms->endedByErasure($transaction);
     }
 
     #[Override]

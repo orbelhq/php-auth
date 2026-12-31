@@ -7,6 +7,7 @@ namespace Orbel\SignIn;
 use LogicException;
 use Orbel\Package\DeclaredFile;
 use Orbel\SignIn\Authenticators\SecondProof;
+use Orbel\SignIn\IdTokens\IdToken;
 use Orbel\SignIn\Otps\EmailOtp;
 use Orbel\SignIn\Phones\EmailAndSmsOtp;
 use Orbel\SignIn\Phones\SmsOtp;
@@ -18,6 +19,8 @@ use Orbel\SignIn\Phones\SmsOtp;
  */
 final class SignInMethods
 {
+    private const array SHARED = ['emailOtp', 'smsOtp', 'google', 'apple'];
+
     /** `SignInMethod::emailOtp()` is a whole instruction, so it finds here the file that is open. */
     private static ?self $open = null;
 
@@ -64,17 +67,37 @@ final class SignInMethods
         return $secondProof;
     }
 
+    /** Whether the project has this line, such as `emailOtp`. */
+    public function has(string $name): bool
+    {
+        return isset($this->ways[$name]);
+    }
+
     /** @return list<SignInWay> two lines that share their addresses count as one */
     public function all(): array
     {
+        $others = array_diff_key($this->ways, array_flip(self::SHARED));
+
+        return [...$this->otps(), ...$this->idTokens(), ...array_values($others)];
+    }
+
+    /** @return list<SignInWay> */
+    private function otps(): array
+    {
         [$email, $sms] = [$this->ways['emailOtp'] ?? null, $this->ways['smsOtp'] ?? null];
 
-        if (!$email instanceof EmailOtp || !$sms instanceof SmsOtp) {
-            return array_values($this->ways);
-        }
+        return $email instanceof EmailOtp && $sms instanceof SmsOtp
+            ? [new EmailAndSmsOtp($email, $sms)]
+            : array_values(array_filter([$email, $sms]));
+    }
 
-        $others = array_diff_key($this->ways, ['emailOtp' => true, 'smsOtp' => true]);
+    /** @return list<SignInWay> */
+    private function idTokens(): array
+    {
+        [$google, $apple] = [$this->ways['google'] ?? null, $this->ways['apple'] ?? null];
 
-        return [new EmailAndSmsOtp($email, $sms), ...array_values($others)];
+        return $google instanceof IdToken && $apple instanceof IdToken
+            ? [$google->with($apple)]
+            : array_values(array_filter([$google, $apple]));
     }
 }

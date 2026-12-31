@@ -2,24 +2,25 @@
 
 declare(strict_types=1);
 
-namespace Orbel\SignIn\Tests\Authenticators;
+namespace Orbel\SignIn\Tests;
 
 use Orbel\Application\Json;
 use Orbel\Persistence\Transaction;
-use Orbel\SignIn\Authenticators\AuthenticatorRenewal;
 use Orbel\SignIn\Authenticators\Authenticators;
 use Orbel\SignIn\Authenticators\Totp;
 use Orbel\SignIn\AuthKeys;
-use Orbel\SignIn\Tests\AuthDatabase;
-use Orbel\SignIn\Tests\AuthProject;
-use Orbel\SignIn\Tests\WitnessFolder;
+use Orbel\SignIn\SecretRenewal;
+use Orbel\SignIn\Tests\Authenticators\UserApp;
+use Orbel\SignIn\Tests\IdTokens\AppleAccount;
+use Orbel\SignIn\Tests\IdTokens\PlayedCompany;
+use Orbel\SignIn\Tests\IdTokens\UserIdToken;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 #[RunTestsInSeparateProcesses]
-final class AuthenticatorRenewalTest extends TestCase
+final class SecretRenewalTest extends TestCase
 {
     private const string OLD = 'the-old-key-of-the-codes-32-char';
 
@@ -53,6 +54,23 @@ final class AuthenticatorRenewalTest extends TestCase
         $kept = Json::text($project->column('SELECT secret FROM authenticators')[0] ?? '');
 
         self::assertSame($app->secret, Totp::text(AuthKeys::of(self::NEW)->secretsFor('auth secrets')->decrypt($kept)));
+    }
+
+    /** Apple still waits to know who left, whatever the key became meanwhile. */
+    public function testRenewsTheTokenOfApple(): void
+    {
+        $project = UserIdToken::project(settings: new AppleAccount()->settings());
+        UserIdToken::of($project, UserIdToken::APPLE)->signIn('the-code');
+        $transaction = new AuthDatabase($project)->transaction;
+        $keys = AuthKeys::of(self::NEW . ',' . AuthProject::KEY)->secretsFor('auth secrets');
+
+        SecretRenewal::ofAppleTokens($transaction, $keys)->run();
+
+        $kept = Json::text($project->column('SELECT apple_token FROM account_links')[0] ?? '');
+        self::assertSame(
+            PlayedCompany::REFRESH_TOKEN,
+            AuthKeys::of(self::NEW)->secretsFor('auth secrets')->decrypt($kept),
+        );
     }
 
     public function testChangesNothingTheSecondTime(): void
@@ -112,8 +130,8 @@ final class AuthenticatorRenewalTest extends TestCase
         });
     }
 
-    private static function renewal(Transaction $transaction, string $keys): AuthenticatorRenewal
+    private static function renewal(Transaction $transaction, string $keys): SecretRenewal
     {
-        return new AuthenticatorRenewal($transaction, AuthKeys::of($keys)->secretsFor('test'));
+        return SecretRenewal::ofAuthenticators($transaction, AuthKeys::of($keys)->secretsFor('test'));
     }
 }

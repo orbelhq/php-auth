@@ -12,9 +12,12 @@ use Orbel\Package\DeclaredFile;
 use Orbel\Package\Package;
 use Orbel\Package\PackageTable;
 use Orbel\Package\Services;
+use Orbel\Persistence\Outbox;
 use Orbel\Persistence\Transaction;
 use Orbel\Routing\Route;
+use Orbel\Security\AccountPart;
 use Orbel\Security\Mfa;
+use Orbel\Security\MfaEnrollments;
 use Orbel\SignIn\Emails\EmailReplacedNotification;
 use Orbel\SignIn\Otps\Events\EmailReplaced;
 use Orbel\SignIn\Otps\Events\OtpRequested;
@@ -170,10 +173,10 @@ final readonly class AuthPackage implements Package
     }
 
     #[Override]
-    public function partsEndedByNewPassword(Transaction $transaction): array
+    public function partsEndedByNewPassword(Transaction $transaction, Outbox $outbox): array
     {
         return array_merge(...array_map(
-            static fn(SignInWay $way): array => $way->endedByNewPassword($transaction),
+            static fn(SignInWay $way): array => $way->endedByNewPassword($transaction, $outbox),
             $this->methods->all(),
         ));
     }
@@ -181,17 +184,39 @@ final readonly class AuthPackage implements Package
     #[Override]
     public function renewals(Transaction $transaction): array
     {
-        return $this->methods->secondProof?->renewals($transaction, $this->settings->secrets) ?? [];
+        return array_merge(...array_map(
+            fn(SignInWay $way): array => $way->renewals($transaction, $this->settings->secrets),
+            $this->methods->all(),
+        ));
     }
 
     #[Override]
     public function objects(Services $core): array
     {
-        $services = new AuthServices($core, $this->settings, $this->partsEndedByNewPassword($core->transaction));
+        $endedByNewPassword = $this->partsEndedByNewPassword($core->transaction, $core->outbox);
+        $services = new AuthServices($core, $this->settings, $this->methods, $endedByNewPassword);
+        $common = [
+            ...new AuthObjects($services)->all(),
+            Credentials::class => $this->credentials($core->transaction, $endedByNewPassword),
+        ];
 
-        return array_merge(new AuthObjects($services)->all(), ...array_map(
+        return array_merge($common, ...array_map(
             static fn(SignInWay $way): array => $way->objects($services),
             $this->methods->all(),
         ));
+    }
+
+    /** @param list<AccountPart> $endedByNewPassword */
+    private function credentials(Transaction $transaction, array $endedByNewPassword): Credentials
+    {
+        $endedByErasure = array_map(
+            static fn(SignInWay $way): array => $way->endedByErasure($transaction),
+            $this->methods->all(),
+        );
+
+        return new Credentials(
+            array_merge($this->accountParts($transaction), $endedByNewPassword, ...$endedByErasure),
+            new MfaEnrollments($transaction),
+        );
     }
 }

@@ -6,6 +6,7 @@ namespace Orbel\SignIn\Passkeys;
 
 use LogicException;
 use Orbel\Package\PackageTable;
+use Orbel\Persistence\Outbox;
 use Orbel\Persistence\Transaction;
 use Orbel\Routing\Route;
 use Orbel\Routing\RouteCollector;
@@ -84,7 +85,7 @@ final class Passkey extends SignInWay
     }
 
     #[Override]
-    public function endedByNewPassword(Transaction $transaction): array
+    public function endedByNewPassword(Transaction $transaction, Outbox $outbox): array
     {
         return [new PasskeyRevocation($transaction)];
     }

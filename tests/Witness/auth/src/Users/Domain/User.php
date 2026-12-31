@@ -16,6 +16,7 @@ final class User extends AggregateRoot
         public readonly UserId $id,
         public private(set) ?EmailAddress $email,
         public private(set) ?string $passwordHash,
+        public private(set) bool $isSuspended = false,
     ) {}
 
     public function changeEmail(EmailAddress $email): void
@@ -26,5 +27,15 @@ final class User extends AggregateRoot
     public function changePassword(string $passwordHash): void
     {
         $this->passwordHash = $passwordHash;
+    }
+
+    public function suspend(): void
+    {
+        $this->isSuspended = true;
+    }
+
+    public function resume(): void
+    {
+        $this->isSuspended = false;
     }
 }

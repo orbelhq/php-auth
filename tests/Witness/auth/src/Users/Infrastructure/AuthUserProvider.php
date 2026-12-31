@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Members\Users\Infrastructure;
 
 use Members\Users\Domain\EmailAddress;
+use Members\Users\Domain\Errors\UserSuspended;
 use Members\Users\Domain\User;
 use Members\Users\Domain\UserId;
 use Members\Users\Domain\UserRepository;
@@ -34,7 +35,10 @@ final readonly class AuthUserProvider implements UserProvider
     }
 
     #[Override]
-    public function checkCanSignIn(string $userId): void {}
+    public function checkCanSignIn(string $userId): void
+    {
+        UserSuspended::when($this->get($userId)->isSuspended);
+    }
 
     #[Override]
     public function changePassword(string $userId, string $passwordHash): void

@@ -8,6 +8,7 @@ use libphonenumber\PhoneNumberUtil;
 use LogicException;
 use Orbel\Jobs\Listen;
 use Orbel\Package\PackageTable;
+use Orbel\Persistence\Transaction;
 use Orbel\Routing\Route;
 use Orbel\Routing\RouteCollector;
 use Orbel\SignIn\AuthServices;
@@ -102,6 +103,13 @@ final class SmsOtp extends SignInWay
     {
         Listen::to('SmsOtpRequested', SmsOtpNotification::class)->within('10 minutes');
         Listen::to('PhoneReplaced', PhoneReplacedNotification::class);
+    }
+
+    /** @internal */
+    #[Override]
+    public function endedByErasure(Transaction $transaction): array
+    {
+        return [new PhoneErasure($transaction)];
     }
 
     /** @internal */

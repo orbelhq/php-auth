@@ -43,4 +43,10 @@ final readonly class SqlUserRepository implements UserRepository
     {
         $this->database->save('users', $user);
     }
+
+    #[Override]
+    public function remove(User $user): void
+    {
+        $this->database->remove('users', $user);
+    }
 }

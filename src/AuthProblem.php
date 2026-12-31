@@ -82,6 +82,45 @@ final class AuthProblem
         return new Problem(404, 'passkey_not_found', 'This passkey does not exist.');
     }
 
+    /** One sentence for all the reasons: a stranger learns nothing. */
+    public static function wrongIdToken(): Problem
+    {
+        $sentence = 'This token is not accepted. Ask for a new nonce, then begin again.';
+
+        return new Problem(401, 'wrong_id_token', $sentence, headers: ['WWW-Authenticate' => 'Bearer']);
+    }
+
+    public static function accountNotLinked(): Problem
+    {
+        $sentence = 'This account of Google or Apple opens no account here. Sign in another way, then link it.';
+
+        return new Problem(401, 'account_not_linked', $sentence, headers: ['WWW-Authenticate' => 'Bearer']);
+    }
+
+    public static function accountExists(): Problem
+    {
+        $sentence = 'An account has this email already. Sign in as usual, then link this account to it.';
+
+        return new Problem(409, 'account_exists', $sentence);
+    }
+
+    public static function accountAlreadyLinked(): Problem
+    {
+        return new Problem(409, 'account_already_linked', 'This account of Google or Apple is linked already.');
+    }
+
+    public static function accountLinkNotFound(): Problem
+    {
+        return new Problem(404, 'account_link_not_found', 'This linked account does not exist.');
+    }
+
+    public static function lastSignInMethod(): Problem
+    {
+        $sentence = 'Nothing else opens this account. Add a password, an email or a phone first.';
+
+        return new Problem(409, 'last_sign_in_method', $sentence);
+    }
+
     /** It does not say whether this device has a PIN. */
     public static function wrongPin(): Problem
     {

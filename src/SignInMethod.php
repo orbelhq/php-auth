@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Orbel\SignIn;
 
 use Orbel\SignIn\Authenticators\SecondProof;
+use Orbel\SignIn\IdTokens\IdentityProvider;
+use Orbel\SignIn\IdTokens\IdToken;
 use Orbel\SignIn\Otps\EmailOtp;
 use Orbel\SignIn\Passkeys\Passkey;
 use Orbel\SignIn\Phones\SmsOtp;
@@ -45,6 +47,26 @@ final class SignInMethod
     public static function passkey(): void
     {
         SignInMethods::add('passkey', new Passkey());
+    }
+
+    /** The button « Sign in with Google ». */
+    public static function google(): IdToken
+    {
+        return self::idToken(IdentityProvider::Google);
+    }
+
+    /** The button « Sign in with Apple ». */
+    public static function apple(): IdToken
+    {
+        return self::idToken(IdentityProvider::Apple);
+    }
+
+    private static function idToken(IdentityProvider $provider): IdToken
+    {
+        $line = new IdToken($provider);
+        SignInMethods::add($provider->value, $line);
+
+        return $line;
     }
 
     /** Every sign in then waits for a second proof, except after the ones that this line exempts. */
