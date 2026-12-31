@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Orbel\SignIn;
 
+use Orbel\SignIn\Authenticators\SecondProof;
 use Orbel\SignIn\Otps\EmailOtp;
 use Orbel\SignIn\Pins\Pin;
 
@@ -20,5 +21,11 @@ final class SignInMethod
     public static function pin(): void
     {
         SignInMethods::add('pin', new Pin());
+    }
+
+    /** Every sign in then waits for a second proof, except after the ones that this line exempts. */
+    public static function mfa(): SecondProof
+    {
+        return SignInMethods::askMfa();
     }
 }

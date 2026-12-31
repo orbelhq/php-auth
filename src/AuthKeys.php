@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Orbel\SignIn;
 
 use InvalidArgumentException;
+use Orbel\Security\Encrypter;
 use SensitiveParameter;
 
 /**
@@ -41,5 +42,11 @@ final readonly class AuthKeys
     public function sign(string $text): array
     {
         return array_map(static fn(string $key): string => hash_hmac('sha256', $text, $key), $this->values);
+    }
+
+    /** @param string $use what it hides, so that the keys of two uses are different */
+    public function secretsFor(string $use): Secrets
+    {
+        return new Secrets(array_map(static fn(string $key): Encrypter => new Encrypter($key, $use), $this->values));
     }
 }

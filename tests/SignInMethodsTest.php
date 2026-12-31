@@ -6,11 +6,14 @@ namespace Orbel\SignIn\Tests;
 
 use LogicException;
 use Orbel\Package\DeclaredFile;
+use Orbel\SignIn\Authenticators\SecondProof;
 use Orbel\SignIn\Otps\EmailOtp;
 use Orbel\SignIn\Pins\Pin;
+use Orbel\SignIn\Pins\SignInWithPin;
 use Orbel\SignIn\SignInMethod;
 use Orbel\SignIn\SignInMethods;
 use PHPUnit\Framework\TestCase;
+use stdClass;
 
 final class SignInMethodsTest extends TestCase
 {
@@ -19,6 +22,16 @@ final class SignInMethodsTest extends TestCase
         $lines = SignInMethods::in(self::file('SignInMethod::emailOtp(); SignInMethod::pin();'));
 
         self::assertEquals([new EmailOtp(), new Pin()], $lines->all());
+    }
+
+    public function testReadsTheWaysThatNeedNoSecondProof(): void
+    {
+        $line = 'SignInMethod::mfa()->exceptAfter(Orbel\SignIn\Pins\SignInWithPin::class)'
+            . '->exceptAfter(stdClass::class);';
+
+        $expected = new SecondProof()->exceptAfter(SignInWithPin::class, stdClass::class);
+
+        self::assertEquals($expected, SignInMethods::in(self::file($line))->secondProof);
     }
 
     public function testRefusesTheSameLineTwice(): void

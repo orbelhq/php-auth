@@ -3,6 +3,6 @@
 set -eu
 cd "$(dirname "$0")"
 
-for project in pins; do
+for project in pins mfa; do
     cp -rn src migrations ages public program "$project/"
 done

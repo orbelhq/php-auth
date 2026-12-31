@@ -7,9 +7,7 @@ namespace Orbel\SignIn\Pins;
 use Orbel\Persistence\Row;
 use Orbel\Persistence\Statement;
 use Orbel\Persistence\Transaction;
-use Orbel\Security\AccountPart;
 use Orbel\SignIn\AuthProblem;
-use Override;
 use SensitiveParameter;
 
 /**
@@ -17,20 +15,22 @@ use SensitiveParameter;
  *
  * @internal
  */
-final readonly class Pins implements AccountPart
+final readonly class Pins
 {
     private const int MAX_ERRORS = 5;
 
     private const int BYTES_OF_A_KEY = 32;
 
-    private const string ADD = 'INSERT INTO pins (id, key_hash, user_id, pin_hash, errors) VALUES (?, ?, ?, ?, 0)';
+    private const string ADD = 'INSERT INTO pins (id, key_hash, user_id, pin_hash, errors, was_mfa_asked) '
+        . 'VALUES (?, ?, ?, ?, 0, ?)';
 
     private const string COUNT = 'UPDATE pins SET errors = errors + 1 WHERE key_hash = ? AND errors < '
-        . self::MAX_ERRORS;
+        . self::MAX_ERRORS . ' AND was_mfa_asked >= ?';
 
     private const string ERASE = 'DELETE FROM pins WHERE key_hash = ? AND errors >= ' . self::MAX_ERRORS;
 
-    public function __construct(private Transaction $transaction) {}
+    /** @param bool $isMfaAsked a PIN from before the MFA does not serve any more (J45) */
+    public function __construct(private Transaction $transaction, private bool $isMfaAsked) {}
 
     /** Inside of a transaction. */
     public function add(string $userId, #[SensitiveParameter] string $digits): NewPin
@@ -38,7 +38,7 @@ final readonly class Pins implements AccountPart
         $id = PinId::new();
         $deviceKey = bin2hex(random_bytes(self::BYTES_OF_A_KEY));
         $hash = self::hash($deviceKey, $digits);
-        $this->transaction->execute(self::ADD, $id, self::hashOfKey($deviceKey), $userId, $hash);
+        $this->transaction->execute(self::ADD, $id, self::hashOfKey($deviceKey), $userId, $hash, $this->isMfaAsked);
 
         return new NewPin($id, $deviceKey);
     }
@@ -65,7 +65,7 @@ final readonly class Pins implements AccountPart
     {
         $key = self::hashOfKey($deviceKey);
 
-        if ($this->transaction->execute(self::COUNT, $key) === 0) {
+        if ($this->transaction->execute(self::COUNT, $key, $this->isMfaAsked) === 0) {
             return null;
         }
 
@@ -89,12 +89,6 @@ final readonly class Pins implements AccountPart
         if ($this->transaction->execute('DELETE FROM pins WHERE id = ? AND user_id = ?', $id, $userId) === 0) {
             throw AuthProblem::pinNotFound();
         }
-    }
-
-    #[Override]
-    public function revokeAll(string $userId): void
-    {
-        $this->transaction->execute('DELETE FROM pins WHERE user_id = ?', $userId);
     }
 
     private static function hash(#[SensitiveParameter] string $deviceKey, #[SensitiveParameter] string $digits): string

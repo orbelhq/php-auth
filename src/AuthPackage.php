@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Orbel\SignIn;
 
+use LogicException;
 use Orbel\Config\Settings;
 use Orbel\Jobs\JobCollector;
 use Orbel\Jobs\Listen;
@@ -49,6 +50,7 @@ final readonly class AuthPackage implements Package
             ChangePassword::class,
             ChangeEmail::class,
             ConfirmEmail::class,
+            ResetMfa::class,
         ];
     }
 
@@ -74,6 +76,12 @@ final readonly class AuthPackage implements Package
 
     private function complete(Route $route): void
     {
+        if ($route->action === ResetMfa::class) {
+            $this->requireMfa($route);
+
+            return;
+        }
+
         if (in_array($route->action, self::routeActions(), true)) {
             $route->outsideTransaction();
         }
@@ -84,6 +92,16 @@ final readonly class AuthPackage implements Package
 
         if ($route->action === ChangePassword::class) {
             $route->header('Authorization', 'authorization');
+        }
+    }
+
+    private function requireMfa(Route $route): void
+    {
+        if ($this->methods->secondProof === null) {
+            throw new LogicException(
+                "{$route->method} {$route->path} names ResetMfa, and this project asks no second proof. "
+                . 'Write SignInMethod::mfa(); in SignInMethods.php, or delete this route (J22).',
+            );
         }
     }
 
@@ -124,13 +142,13 @@ final readonly class AuthPackage implements Package
     #[Override]
     public function teamActions(): array
     {
-        return [];
+        return $this->methods->secondProof === null ? [] : [ResetMfa::class];
     }
 
     #[Override]
     public function mfa(Transaction $transaction): ?Mfa
     {
-        return null;
+        return $this->methods->secondProof?->mfa($transaction, $this->settings->secrets);
     }
 
     #[Override]
@@ -145,7 +163,7 @@ final readonly class AuthPackage implements Package
     #[Override]
     public function renewals(Transaction $transaction): array
     {
-        return [];
+        return $this->methods->secondProof?->renewals($transaction, $this->settings->secrets) ?? [];
     }
 
     #[Override]

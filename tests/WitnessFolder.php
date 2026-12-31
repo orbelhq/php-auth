@@ -19,13 +19,19 @@ final class WitnessFolder
         $folder = sys_get_temp_dir() . '/auth_' . bin2hex(random_bytes(6));
         self::copy(AuthProject::FOLDER . '/src', "{$folder}/src");
         self::copy(AuthProject::FOLDER . '/migrations', "{$folder}/migrations");
-        self::copy(AuthProject::FOLDER . "/{$project}", $folder);
+        self::change($folder, $project);
 
         foreach (ClassLoader::getRegisteredLoaders() as $loader) {
             $loader->setPsr4('Members\\', "{$folder}/src");
         }
 
         return $folder;
+    }
+
+    /** The same project, once it has these lines too. */
+    public static function change(string $folder, string $project): void
+    {
+        self::copy(AuthProject::FOLDER . "/{$project}", $folder);
     }
 
     private static function copy(string $from, string $to): void

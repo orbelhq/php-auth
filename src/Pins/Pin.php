@@ -39,14 +39,14 @@ final readonly class Pin implements SignInWay
     #[Override]
     public function accountParts(Transaction $transaction): array
     {
-        return [new Pins($transaction)];
+        return [new PinRevocation($transaction)];
     }
 
     #[Override]
     public function objects(AuthServices $services): array
     {
         $core = $services->core;
-        $pins = new Pins($core->transaction);
+        $pins = new Pins($core->transaction, isMfaAsked: $core->secondProofs !== null);
 
         return [
             AddPin::class => new AddPin($pins, $core->sessionsFor(AddPin::class)),

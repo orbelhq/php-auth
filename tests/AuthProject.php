@@ -118,7 +118,7 @@ final readonly class AuthProject
     /** @param array<string, mixed> $fields */
     private static function body(array $fields): IncomingBody
     {
-        return IncomingBody::of(Json::text($fields));
+        return IncomingBody::of($fields === [] ? '' : Json::text($fields));
     }
 
     private function answer(Request $request): TestAnswer

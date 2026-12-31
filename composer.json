@@ -58,7 +58,7 @@
     "autoload-dev": {
         "psr-4": {
             "Orbel\\SignIn\\Tests\\": "tests/",
-            "Members\\": "tests/Witness/auth/src/"
+            "Members\\": ["tests/Witness/auth/src/", "tests/Witness/auth/mfa/src/"]
         }
     },
     "minimum-stability": "stable",

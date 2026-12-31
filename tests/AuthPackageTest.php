@@ -7,8 +7,10 @@ namespace Orbel\SignIn\Tests;
 use FilesystemIterator;
 use LogicException;
 use Orbel\Config\Settings;
+use Orbel\Package\DeclaredFile;
 use Orbel\Security\UserProvider;
 use Orbel\SignIn\AuthPackage;
+use Orbel\SignIn\ResetMfa;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use SplFileInfo;
@@ -43,6 +45,27 @@ final class AuthPackageTest extends TestCase
         self::assertSame([], $package->teamActions());
     }
 
+    public function testGivesTheTeamTheActionThatResetsTheMfa(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'lines');
+        file_put_contents((string) $file, "<?php\n\nOrbel\\SignIn\\SignInMethod::mfa();\n");
+
+        $package = AuthPackage::declaredIn(
+            new DeclaredFile((string) $file),
+            new Settings(['AUTH_KEY' => AuthProject::KEY]),
+        );
+
+        self::assertSame([ResetMfa::class], $package->teamActions());
+    }
+
+    public function testRefusesARouteThatResetsAnMfaThatNobodyAsks(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('SignInMethod::mfa()');
+
+        new AuthProject(folder: self::folderWithOneRoute('ResetMfa::class)'));
+    }
+
     public function testOpensNoAddressWithoutTheLineOfTheProject(): void
     {
         $users = [UserProvider::class => new ForgivingUsers()];
@@ -61,7 +84,7 @@ final class AuthPackageTest extends TestCase
     }
 
     /** @return string a project that only names `ForgotPassword`, and has no other class */
-    private static function folderWithOneRoute(): string
+    private static function folderWithOneRoute(string $end = 'ForgotPassword::class, 202)'): string
     {
         $folder = sys_get_temp_dir() . '/auth_' . bin2hex(random_bytes(6));
         mkdir("{$folder}/src/Users/EntryPoints", recursive: true);
@@ -72,10 +95,10 @@ final class AuthPackageTest extends TestCase
             copy($migration->getPathname(), "{$folder}/migrations/{$migration->getFilename()}");
         }
 
-        file_put_contents("{$folder}/src/Users/EntryPoints/UserRoutes.php", <<<'PHP'
+        file_put_contents("{$folder}/src/Users/EntryPoints/UserRoutes.php", <<<PHP
             <?php
 
-            Orbel\Routing\Route::post('/v1/password/forgot', Orbel\SignIn\ForgotPassword::class, 202)->public();
+            Orbel\Routing\Route::post('/v1/password/forgot', Orbel\SignIn\\{$end}->public();
             PHP);
 
         return $folder;

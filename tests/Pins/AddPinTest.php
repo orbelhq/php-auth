@@ -59,7 +59,7 @@ final class AddPinTest extends TestCase
         $sessions = $database->sessionsFor(AddPin::class);
         $caller = new Caller(new SystemClock()->now(), 'ada');
         $database->transaction->run(static fn() => $sessions->endAll('ada'));
-        $add = new AddPin(new Pins($database->transaction), $sessions);
+        $add = new AddPin(new Pins($database->transaction, isMfaAsked: false), $sessions);
         $input = new AddPinInput();
         $input->pin = DevicePin::DIGITS;
 

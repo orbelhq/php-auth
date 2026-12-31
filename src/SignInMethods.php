@@ -6,6 +6,7 @@ namespace Orbel\SignIn;
 
 use LogicException;
 use Orbel\Package\DeclaredFile;
+use Orbel\SignIn\Authenticators\SecondProof;
 
 /**
  * What a project writes in its file `SignInMethods.php`.
@@ -19,6 +20,9 @@ final class SignInMethods
 
     /** @var array<string, SignInWay> by the name of the line */
     private array $ways = [];
+
+    /** @var ?SecondProof null when the project asks no second proof */
+    public private(set) ?SecondProof $secondProof = null;
 
     public static function in(?DeclaredFile $file): self
     {
@@ -34,7 +38,7 @@ final class SignInMethods
         return $reading;
     }
 
-    public static function add(string $name, SignInWay $way): void
+    public static function add(string $name, SignInWay $way): self
     {
         $file = self::$open ?? throw new LogicException(
             "SignInMethod::{$name}() is written in src/<Domain>/EntryPoints/SignInMethods.php (J20).",
@@ -45,6 +49,16 @@ final class SignInMethods
         }
 
         $file->ways[$name] = $way;
+
+        return $file;
+    }
+
+    public static function askMfa(): SecondProof
+    {
+        $secondProof = new SecondProof();
+        self::add('mfa', $secondProof)->secondProof = $secondProof;
+
+        return $secondProof;
     }
 
     /** @return list<SignInWay> */

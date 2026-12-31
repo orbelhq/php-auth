@@ -22,6 +22,13 @@ final class AuthProblem
         return new Problem(409, 'email_taken', 'Another account has this email.');
     }
 
+    public static function authenticatorExists(): Problem
+    {
+        $sentence = 'This account has an authenticator application already. Give its code, or a recovery code.';
+
+        return new Problem(409, 'authenticator_exists', $sentence);
+    }
+
     /** It does not say whether this device has a PIN. */
     public static function wrongPin(): Problem
     {

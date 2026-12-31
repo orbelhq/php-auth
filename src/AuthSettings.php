@@ -13,7 +13,12 @@ final readonly class AuthSettings
 
     private const array USUAL = ['OTPS_PER_IP' => '30', 'SERVICE_NAME' => 'app'];
 
-    private function __construct(public AuthKeys $keys, public int $otpsPerIp, public string $service) {}
+    public Secrets $secrets;
+
+    private function __construct(public AuthKeys $keys, public int $otpsPerIp, public string $service)
+    {
+        $this->secrets = $keys->secretsFor('auth secrets');
+    }
 
     public static function read(Settings $given): self
     {
