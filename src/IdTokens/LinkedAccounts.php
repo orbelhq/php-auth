@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Orbel\SignIn\IdTokens;
 
 use Firebase\JWT\JWT;
+use Orbel\Composition\Package\PackageTable;
 use Orbel\Jobs\Listen;
-use Orbel\Package\PackageTable;
 use Orbel\Persistence\Aggregate\Outbox;
 use Orbel\Persistence\Transaction\Transaction;
 use Orbel\SignIn\AuthServices;

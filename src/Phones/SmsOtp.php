@@ -6,8 +6,8 @@ namespace Orbel\SignIn\Phones;
 
 use libphonenumber\PhoneNumberUtil;
 use LogicException;
+use Orbel\Composition\Package\PackageTable;
 use Orbel\Jobs\Listen;
-use Orbel\Package\PackageTable;
 use Orbel\Persistence\Transaction\Transaction;
 use Orbel\Routing\Route;
 use Orbel\Routing\RouteCollector;

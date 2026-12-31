@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Orbel\SignIn;
 
-use Orbel\Package\PackageTable;
+use Orbel\Composition\Package\PackageTable;
 use Orbel\Persistence\Aggregate\Outbox;
 use Orbel\Persistence\Migration\Renewal;
 use Orbel\Persistence\Transaction\Transaction;
