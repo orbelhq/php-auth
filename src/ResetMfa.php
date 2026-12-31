@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Orbel\SignIn;
 
 use Orbel\Application\Caller;
+use Orbel\Observability\Log;
 use Orbel\Persistence\Transaction;
 use Orbel\Security\MfaEnrollments;
 use Orbel\Security\Sessions;
@@ -30,8 +31,14 @@ final readonly class ResetMfa
         $this->sessions->endAll($userId);
         $this->authenticators->remove($userId);
 
-        return new NewEnrollmentCode(
-            new MfaEnrollments($this->transaction)->openForOneDay($userId, $caller->now),
-        );
+        $code = new MfaEnrollments($this->transaction)->openForOneDay($userId, $caller->now);
+
+        $this->transaction->afterCommit(static fn() => Log::info('user_mfa_reset', 'The MFA of a user was reset', [
+            'user.id' => $caller->id,
+            'user.target.id' => $userId,
+            'client.address' => $caller->address,
+        ]));
+
+        return new NewEnrollmentCode($code);
     }
 }

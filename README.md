@@ -14,8 +14,8 @@
 > [skeleton](https://github.com/orbelhq/php).
 
 A project made with Orbel signs its users in with an email and a password that its own code keeps. This package adds the
-rest: a code by email, a forgotten password, a new email. It never reads the table of the users: it asks one class of the
-project.
+rest: a code by email or by SMS, a PIN on a known phone, a second proof, a passkey, Google and Apple. It never reads the
+table of the users: it asks one class of the project.
 
 ```bash
 orbel add auth

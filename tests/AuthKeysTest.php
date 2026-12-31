@@ -15,7 +15,7 @@ final class AuthKeysTest extends TestCase
 
     private const string SECOND = 'other-key-of-the-codes-32-chars.';
 
-    public function testSignsWithTheNewKeyThenTheOldOne(): void
+    public function testSignsWithEachKeyInOrder(): void
     {
         $changing = AuthKeys::of(self::SECOND . ',' . self::FIRST);
 

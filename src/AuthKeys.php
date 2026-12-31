@@ -9,7 +9,7 @@ use Orbel\Security\Encrypter;
 use SensitiveParameter;
 
 /**
- * The new value of `AUTH_KEY`, then the old one while it changes (J44).
+ * The values of `AUTH_KEY`, two of them while it changes: the first one encrypts, and both decrypt (J44).
  *
  * @internal
  */
@@ -23,7 +23,7 @@ final readonly class AuthKeys
     public static function of(#[SensitiveParameter] string $setting): self
     {
         if (preg_match('/\s/', $setting) === 1) {
-            throw new InvalidArgumentException('AUTH_KEY holds a space. Write its two values as: new,old (J44).');
+            throw new InvalidArgumentException('AUTH_KEY holds a space. Write only a comma between its values (J44).');
         }
 
         $values = explode(',', $setting);
@@ -31,14 +31,14 @@ final readonly class AuthKeys
         if (min(array_map(strlen(...), $values)) < self::SHORTEST) {
             throw new InvalidArgumentException(
                 'AUTH_KEY is missing, or has less than ' . self::SHORTEST . ' characters. Give the ones of: '
-                . 'openssl rand -base64 32. To change it, write the new one, a comma, then the old one (J22, J44).',
+                . 'openssl rand -base64 32. To change it, write the old one, a comma, then the new one (J22, J44).',
             );
         }
 
         return new self($values);
     }
 
-    /** @return non-empty-list<string> one for each value, the one of the new value first */
+    /** @return non-empty-list<string> one for each value, in the same order */
     public function sign(string $text): array
     {
         return array_map(static fn(string $key): string => hash_hmac('sha256', $text, $key), $this->values);

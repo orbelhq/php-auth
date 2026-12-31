@@ -23,6 +23,12 @@ final readonly class UserApp
         return new self($project, Json::text($added->body['secret'] ?? ''), $added);
     }
 
+    /** The same phone, when another server answers it. */
+    public function on(AuthProject $server): self
+    {
+        return new self($server, $this->secret, $this->added);
+    }
+
     /** @return string the token of a sign in that waits, after a right password */
     public static function firstProof(AuthProject $project): string
     {

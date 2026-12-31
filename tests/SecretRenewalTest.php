@@ -56,6 +56,22 @@ final class SecretRenewalTest extends TestCase
         self::assertSame($app->secret, Totp::text(AuthKeys::of(self::NEW)->secretsFor('auth secrets')->decrypt($kept)));
     }
 
+    /** The last servers of each step run beside the first ones of the next step. */
+    #[TestWith([self::OLD, self::OLD . ',' . self::NEW], 'when every server learns the new key')]
+    #[TestWith([self::OLD . ',' . self::NEW, self::NEW . ',' . self::OLD], 'when the new key encrypts')]
+    #[TestWith([self::NEW . ',' . self::OLD, self::NEW], 'when the old key goes')]
+    public function testCutsNobodyBetweenTwoServers(string $before, string $after): void
+    {
+        $folder = WitnessFolder::of('mfa');
+        $first = new AuthProject(['AUTH_KEY' => $before], $folder);
+        $app = UserApp::addedTo($first);
+
+        $second = new AuthProject(['AUTH_KEY' => $after, 'DATABASE_URL' => $first->database], $folder);
+
+        self::assertSame(201, $app->signIn($app->code())->status);
+        self::assertSame(201, $app->on($second)->signIn($app->code(steps: 1))->status);
+    }
+
     /** Apple still waits to know who leaves, whatever the key and the lines became. */
     #[TestWith(['apple'], 'with its button')]
     #[TestWith(['emailOtp'], 'without its button')]

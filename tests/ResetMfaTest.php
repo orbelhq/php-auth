@@ -46,11 +46,24 @@ final class ResetMfaTest extends TestCase
         self::assertSame(401, $project->post('/v1/pins', ['pin' => '4826'], $token)->status);
     }
 
+    public function testLeavesATraceWithoutTheCode(): void
+    {
+        $project = new AuthProject(folder: WitnessFolder::of('mfa'));
+
+        $code = self::reset($project);
+
+        $id = Json::text($project->column('SELECT id FROM users')[0] ?? '');
+        self::assertSame(1, $project->logs->count('user_mfa_reset'));
+        self::assertStringContainsString("\"user.target.id\":\"{$id}\"", $project->logs->text());
+        self::assertStringNotContainsString($code, $project->logs->text());
+    }
+
     public function testRefusesAUserWhoDoesNotExist(): void
     {
         $project = new AuthProject(folder: WitnessFolder::of('mfa'));
 
         self::assertSame(404, $project->post('/v1/users/0197f1c2-0000-7000-8000-000000000000/reset-mfa')->status);
+        self::assertSame(0, $project->logs->count('user_mfa_reset'));
     }
 
     private static function reset(AuthProject $project): string
