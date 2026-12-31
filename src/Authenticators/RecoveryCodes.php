@@ -16,17 +16,18 @@ final readonly class RecoveryCodes
 {
     private const int CODES = 10;
 
-    private const int BYTES_OF_A_CODE = 8;
-
     private const string ADD = 'INSERT INTO recovery_codes (code_hash, user_id) VALUES ';
 
     public function __construct(private Transaction $transaction) {}
 
-    /** @return list<string> the new ones */
+    /** @return list<RecoveryCode> the new ones */
     public function replace(string $userId): array
     {
-        $codes = array_map(self::random(...), range(1, self::CODES));
-        $rows = array_map(static fn(string $code): array => [self::hash($userId, $code), $userId], $codes);
+        $codes = array_map(static fn(): RecoveryCode => RecoveryCode::random(), range(1, self::CODES));
+        $rows = array_map(
+            static fn(RecoveryCode $code): array => [self::hash($userId, $code->value), $userId],
+            $codes,
+        );
 
         $this->removeAll($userId);
         $places = implode(', ', array_fill(0, self::CODES, '(?, ?)'));
@@ -45,11 +46,6 @@ final readonly class RecoveryCodes
     public function removeAll(string $userId): void
     {
         $this->transaction->execute('DELETE FROM recovery_codes WHERE user_id = ?', $userId);
-    }
-
-    private static function random(): string
-    {
-        return implode('-', str_split(bin2hex(random_bytes(self::BYTES_OF_A_CODE)), 4));
     }
 
     /** As the user types it: the case, the hyphens and the spaces do not count. */

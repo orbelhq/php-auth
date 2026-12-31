@@ -50,7 +50,7 @@ final readonly class Authenticators implements SecondStep
             : throw AuthProblem::authenticatorExists();
     }
 
-    /** @return list<string> the new ones, and none from before serves any more */
+    /** @return list<RecoveryCode> the new ones, and none from before serves any more */
     public function replaceRecoveryCodes(string $userId): array
     {
         return $this->recoveryCodes->replace($userId);
