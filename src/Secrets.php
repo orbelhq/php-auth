@@ -16,7 +16,7 @@ use SensitiveParameter;
  */
 final readonly class Secrets
 {
-    /** @param non-empty-list<Encrypter> $encrypters the one of the new key first */
+    /** @param non-empty-list<Encrypter> $encrypters the first one encrypts, and they all decrypt */
     public function __construct(private array $encrypters) {}
 
     public function encrypt(#[SensitiveParameter] string $secret): string
@@ -35,12 +35,12 @@ final readonly class Secrets
         }
 
         throw new RuntimeException(
-            'AUTH_KEY does not open a secret of the database. Write the new key, a comma, then the one from before '
-            . '(J44).',
+            'AUTH_KEY does not open a secret of the database. Write the old key, a comma, then the new one. Once every '
+            . 'server has restarted, write the new one first, and run the migrations again (J44).',
         );
     }
 
-    /** @return string the same text when the new key already opens it */
+    /** @return string the same text when the first key already opens it */
     public function renew(string $encrypted): string
     {
         return self::openedBy($this->encrypters[0], $encrypted) === null

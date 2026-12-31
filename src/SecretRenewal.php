@@ -11,7 +11,7 @@ use Orbel\Persistence\Transaction;
 use Override;
 
 /**
- * Encrypts the secrets of a table with the new `AUTH_KEY`, so that the old one can go (J44).
+ * Encrypts the secrets of a table with the first `AUTH_KEY`, so that the other one can go (J44).
  *
  * @internal
  */

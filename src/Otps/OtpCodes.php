@@ -33,7 +33,7 @@ final readonly class OtpCodes
         );
     }
 
-    /** @return non-empty-list<string> one for each key: the old one still opens while it changes (J44) */
+    /** @return non-empty-list<string> one for each key: both open while it changes (J44) */
     private function codesOf(string $requestId): array
     {
         return array_map(self::digits(...), $this->keys->sign("otp {$requestId}"));
