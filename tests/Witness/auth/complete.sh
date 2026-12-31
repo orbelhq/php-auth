@@ -28,7 +28,7 @@ complete new-accounts sms
 complete passkeys-with-mfa passkeys
 complete passkeys-as-only-line passkeys
 
-for project in google-for-known-users google-with-mfa google-and-devices; do
+for project in google-for-known-users google-with-mfa google-and-devices without-google-and-apple; do
     complete "$project" google-and-apple
 done
 
@@ -45,7 +45,10 @@ complete faults/passkey-alone passkeys-as-only-line
 complete faults/passkey-and-pin faults/passkey-alone
 complete faults/mfa-exemption-for-google google-with-mfa
 
-rm "google-for-known-users/src/Users/Infrastructure/AuthUserCreator.php"
+for project in google-for-known-users without-google-and-apple; do
+    rm "$project/src/Users/Infrastructure/AuthUserCreator.php"
+done
+
 rm "faults/no-user-provider/src/Users/Infrastructure/AuthUserProvider.php"
 rm -r "faults/sms-without-company/src/Notifications"
 rm "faults/passkey-alone/src/Users/Application/SignIn.php" "faults/passkey-and-pin/src/Users/Application/SignIn.php"

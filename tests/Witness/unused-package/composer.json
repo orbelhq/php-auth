@@ -1,0 +1,10 @@
+{
+    "name": "orbel/unused-package-witness",
+    "description": "A new project where the package auth is installed, and not used.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "orbel/auth": "@dev",
+        "orbel/framework": "^4.0@dev"
+    }
+}
