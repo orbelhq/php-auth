@@ -168,17 +168,19 @@ final class SignInWithPasskeyTest extends TestCase
         self::assertStringContainsString('PasskeyRefused', $project->logs->text());
     }
 
-    public function testAsksTheSecondProofWithoutAnExemption(): void
+    public function testAsksTheSecondProofAfterAnyPasskeyWithoutAnExemption(): void
     {
         $folder = WitnessFolder::of('passkeys');
+        $project = new AuthProject(UserPasskey::SETTINGS, $folder);
+        $old = UserPasskey::addedTo($project, $project->signIn());
         WitnessFolder::change($folder, 'passkeys-with-mfa');
         $file = "{$folder}/src/Users/EntryPoints/SignInMethods.php";
         $exemption = '->exceptAfter(SignInWithPasskey::class)';
         file_put_contents($file, str_replace($exemption, '', (string) file_get_contents($file)));
-        $project = new AuthProject(UserPasskey::SETTINGS, $folder);
-        $token = UserApp::addedTo($project)->openSession();
+        $withMfa = new AuthProject(UserPasskey::SETTINGS + ['DATABASE_URL' => $project->database], $folder);
+        $token = UserApp::addedTo($withMfa)->openSession();
 
-        $answer = UserPasskey::addedTo($project, $token)->signIn();
+        $answer = $old->to($withMfa, $token)->signIn();
 
         self::assertSame([202, 'totp'], [$answer->status, $answer->body['step'] ?? '']);
     }
