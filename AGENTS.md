@@ -12,6 +12,8 @@ When you cannot read it, stop and say so. This file only says what is different 
 ## Where things go
 - `src/` holds what a project writes: `SignInMethod`, and the actions that its routes name. Each other subject has its
   folder, such as `Otps`, with its events in `Events`. Everything else is `@internal`.
+- `stubs/` holds what `orbel add auth` copies: a model of each table, and in `project/`, with the paths of a project, the
+  domain of the users with its tests. That one belongs to the project afterwards: it only uses what is not `@internal`.
 - `AuthPackage` is what the core reads. `AuthObjects` builds the actions with what the core lends.
 - The package never reads nor writes the table of the users: it goes through the `UserProvider` of the project.
 - A library is only needed by the line that uses it, and the error gives the command that installs it.
