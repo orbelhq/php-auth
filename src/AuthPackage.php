@@ -197,6 +197,12 @@ final readonly class AuthPackage implements Package
     }
 
     #[Override]
+    public function received(): array
+    {
+        return [Credentials::class];
+    }
+
+    #[Override]
     public function objects(Services $core): array
     {
         $services = new AuthServices($core, $this->settings, $this->methods);
