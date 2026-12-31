@@ -5,12 +5,20 @@ declare(strict_types=1);
 namespace Orbel\SignIn\Tests;
 
 use FilesystemIterator;
+use InvalidArgumentException;
 use LogicException;
+use Orbel\CompositionRoot;
+use Orbel\Config\CoreSettings;
 use Orbel\Config\Settings;
+use Orbel\Discovery\ProjectFolder;
+use Orbel\Discovery\Summary\ProjectSummary;
+use Orbel\Observability\Steps;
 use Orbel\Package\DeclaredFile;
 use Orbel\Security\UserProvider;
 use Orbel\SignIn\AuthPackage;
 use Orbel\SignIn\ResetMfa;
+use Orbel\SignIn\Tests\IdTokens\UserIdToken;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use SplFileInfo;
@@ -51,9 +59,39 @@ final class AuthPackageTest extends TestCase
         );
     }
 
+    #[TestWith([AuthProject::FOLDER], 'the codes by email')]
+    #[TestWith([AuthProject::FOLDER . '/google-and-devices'], 'every way to sign in')]
+    public function testShowsItsRoutesWithoutAnySetting(string $folder): void
+    {
+        $summary = ProjectSummary::written(new ProjectFolder($folder));
+
+        self::assertStringContainsString('"path":"/v1/otps","action":"Orbel', $summary);
+    }
+
+    #[RunInSeparateProcess]
+    public function testGivesToATestOfTheProjectWhatEachLineNeeds(): void
+    {
+        $settings = AuthPackage::testSettings();
+        $project = new AuthProject($settings, UserIdToken::folder('google-and-apple'));
+
+        self::assertSame(202, $project->post('/v1/otps', ['email' => AuthProject::EMAIL])->status);
+        self::assertNotSame($settings, AuthPackage::testSettings());
+    }
+
+    public function testRefusesToStartWithoutItsKey(): void
+    {
+        $settings = ['DATABASE_URL' => new AuthProject()->database, 'TRUSTED_PROXIES' => 'none'];
+        $server = new CompositionRoot(new CoreSettings($settings), new ProjectFolder(AuthProject::FOLDER));
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('AUTH_KEY is missing');
+
+        $server->app(Steps::ofAStart());
+    }
+
     public function testGivesNoActionToTheTeam(): void
     {
-        $package = AuthPackage::declaredIn(null, new Settings(['AUTH_KEY' => AuthProject::KEY]));
+        $package = AuthPackage::declaredIn(null, new Settings([]));
 
         self::assertSame([], $package->teamActions());
     }
@@ -63,10 +101,7 @@ final class AuthPackageTest extends TestCase
         $file = tempnam(sys_get_temp_dir(), 'lines');
         file_put_contents((string) $file, "<?php\n\nOrbel\\SignIn\\SignInMethod::mfa();\n");
 
-        $package = AuthPackage::declaredIn(
-            new DeclaredFile((string) $file),
-            new Settings(['AUTH_KEY' => AuthProject::KEY]),
-        );
+        $package = AuthPackage::declaredIn(new DeclaredFile((string) $file), new Settings([]));
 
         self::assertSame([ResetMfa::class], $package->teamActions());
     }

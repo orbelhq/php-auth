@@ -54,7 +54,7 @@ final readonly class AuthObjects
             ConfirmEmail::class => new ConfirmEmail($this->services->contactChange(ConfirmEmail::class), $change),
             EmailReplacedNotification::class => new EmailReplacedNotification(
                 $this->services->core->transaction,
-                $this->services->settings->service,
+                $this->services->settings->service(),
             ),
         ];
     }
@@ -65,7 +65,7 @@ final readonly class AuthObjects
             $this->services->core->transaction,
             $this->services->codes,
             $this->services->users,
-            $this->services->settings->service,
+            $this->services->settings->service(),
         );
     }
 }

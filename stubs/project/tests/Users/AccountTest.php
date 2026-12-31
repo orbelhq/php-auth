@@ -27,7 +27,7 @@ final class AccountTest extends TestCase
     public function testReplacesAForgottenPasswordWithTheCodeOfAnEmail(): void
     {
         $api = new TestProject();
-        $ada = Ada::createdIn($api);
+        $ada = Ada::withPasswordIn($api);
         $id = $api->post('/v1/password/forgot', ['email' => Ada::EMAIL])->body['id'] ?? '';
 
         $reset = $api->post('/v1/password/reset', [
@@ -52,7 +52,7 @@ final class AccountTest extends TestCase
 
         self::assertSame(204, $confirmed->status);
         Ada::leaveThisMoment($api);
-        $opened = $api->post('/v1/sessions', ['email' => 'ada@example.org', 'password' => Ada::PASSWORD]);
+        $opened = $ada->signIn(Ada::PASSWORD, ['email' => 'ada@example.org']);
         self::assertSame(201, $opened->status);
     }
 

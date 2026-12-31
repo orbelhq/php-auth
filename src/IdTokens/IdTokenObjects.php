@@ -32,7 +32,7 @@ final readonly class IdTokenObjects
         $key = $services->settings->appleKey($this->clientIds);
         $this->appleTokens = new AppleTokens(
             $core->transaction,
-            $services->settings->secrets,
+            $services->settings->secrets(),
             $this->links,
             $key === null ? null : new AppleApi($key),
         );

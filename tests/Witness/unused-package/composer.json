@@ -6,5 +6,8 @@
     "require": {
         "orbel/auth": "@dev",
         "orbel/framework": "^4.0@dev"
+    },
+    "scripts": {
+        "post-autoload-dump": "sh ../approve.sh"
     }
 }

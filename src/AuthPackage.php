@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Orbel\SignIn;
 
-use LogicException;
 use Orbel\Config\Settings;
 use Orbel\Jobs\JobCollector;
 use Orbel\Jobs\Listen;
@@ -14,7 +13,6 @@ use Orbel\Package\PackageTable;
 use Orbel\Package\Services;
 use Orbel\Persistence\Outbox;
 use Orbel\Persistence\Transaction;
-use Orbel\Routing\Route;
 use Orbel\Security\Mfa;
 use Orbel\Security\MfaEnrollments;
 use Orbel\SignIn\Emails\EmailReplacedNotification;
@@ -51,22 +49,21 @@ final readonly class AuthPackage implements Package
     }
 
     #[Override]
+    public static function testSettings(): array
+    {
+        return AuthSettings::forTests();
+    }
+
+    #[Override]
     public static function routeActions(): array
     {
-        return [
-            ForgotPassword::class,
-            ResetPassword::class,
-            ChangePassword::class,
-            ChangeEmail::class,
-            ConfirmEmail::class,
-            ResetMfa::class,
-        ];
+        return RouteActions::ALL;
     }
 
     #[Override]
     public static function declaredIn(?DeclaredFile $file, Settings $settings): self
     {
-        return new self(SignInMethods::in($file), AuthSettings::read($settings));
+        return new self(SignInMethods::in($file), new AuthSettings($settings));
     }
 
     #[Override]
@@ -79,42 +76,11 @@ final readonly class AuthPackage implements Package
     public function completeRoutes(array $routes): void
     {
         foreach ($routes as $route) {
-            $this->complete($route);
+            RouteActions::complete($route, $this->methods);
         }
 
         foreach ($this->ways as $way) {
             $way->checkRoutes($routes);
-        }
-    }
-
-    private function complete(Route $route): void
-    {
-        if ($route->action === ResetMfa::class) {
-            $this->requireMfa($route);
-
-            return;
-        }
-
-        if (in_array($route->action, self::routeActions(), true)) {
-            $route->outsideTransaction();
-        }
-
-        if (in_array($route->action, [ChangePassword::class, ChangeEmail::class, ConfirmEmail::class], true)) {
-            $route->recentLogin();
-        }
-
-        if ($route->action === ChangePassword::class) {
-            $route->header('Authorization', 'authorization');
-        }
-    }
-
-    private function requireMfa(Route $route): void
-    {
-        if ($this->methods->secondProof === null) {
-            throw new LogicException(
-                "{$route->method} {$route->path} names ResetMfa, and this project asks no second proof. "
-                . 'Write SignInMethod::mfa(); in SignInMethods.php, or delete this route (J22).',
-            );
         }
     }
 
@@ -166,7 +132,7 @@ final readonly class AuthPackage implements Package
     #[Override]
     public function mfa(Transaction $transaction): ?Mfa
     {
-        return $this->methods->secondProof?->mfa($transaction, $this->settings->secrets);
+        return $this->methods->secondProof?->mfa($transaction, $this->settings->secrets());
     }
 
     #[Override]
@@ -191,7 +157,7 @@ final readonly class AuthPackage implements Package
     public function renewals(Transaction $transaction): array
     {
         return array_merge(...array_map(
-            fn(SignInWay $way): array => $way->renewals($transaction, $this->settings->secrets),
+            fn(SignInWay $way): array => $way->renewals($transaction, $this->settings->secrets()),
             $this->ways,
         ));
     }

@@ -9,6 +9,12 @@ use PHPUnit\Framework\TestCase;
 
 final class DeliveredUsersTest extends TestCase
 {
+    private const string MFA = <<<'PHP'
+        <?php
+        use Orbel\SignIn\SignInMethod;
+        SignInMethod::mfa();
+        PHP;
+
     private const string ACTION = <<<'PHP'
         <?php
         namespace App\Doors\Application;
@@ -54,6 +60,18 @@ final class DeliveredUsersTest extends TestCase
     public function testPassTheirOwnTestsInANewProject(): void
     {
         self::assertMatchesRegularExpression('/^OK \(\d+ tests, /m', new DeliveredProject()->runTests());
+    }
+
+    public function testPassTheirOwnTestsWhenTheProjectAsksForTheMfa(): void
+    {
+        $project = new DeliveredProject();
+        $project->write('src/Users/EntryPoints/SignInMethods.php', self::MFA);
+
+        foreach ((array) glob(AuthProject::FOLDER . '/mfa/migrations/*.sql') as $table) {
+            $project->write('migrations/' . basename((string) $table), (string) file_get_contents((string) $table));
+        }
+
+        self::assertMatchesRegularExpression('/^OK \(\d+ tests, /m', $project->runTests());
     }
 
     #[TestWith(['user_created', 'CreateUserTest'])]

@@ -67,8 +67,9 @@ final readonly class AuthProject
         $file = sys_get_temp_dir() . '/auth_' . bin2hex(random_bytes(6)) . '.db';
         touch($file);
         $this->database = "sqlite:{$file}";
+        $core = new CoreSettings($settings + ['DATABASE_URL' => $this->database] + self::SETTINGS);
         $this->root = new CompositionRoot(
-            new CoreSettings($settings + ['DATABASE_URL' => $this->database] + self::SETTINGS),
+            $core,
             new ProjectFolder($folder),
             new Substitutes(
                 $clock,
@@ -79,7 +80,7 @@ final readonly class AuthProject
                 $objects,
             ),
         );
-        $this->root->commands->migrate()->run([], static function (): void {});
+        $this->root->commands->migrate($core)->run([], static function (): void {});
         $this->post('/v1/users', ['email' => self::EMAIL, 'password' => self::PASSWORD]);
     }
 
@@ -133,7 +134,12 @@ final readonly class AuthProject
 
     private function answer(Request $request): TestAnswer
     {
-        return TestAnswer::of($this->root->app(Steps::ofAStart())->handle($request, Steps::ofARequest()));
+        try {
+            return TestAnswer::of($this->root->app(Steps::ofAStart())->handle($request, Steps::ofARequest()));
+        } finally {
+            // The route gave its own limit to the whole program.
+            set_time_limit(0);
+        }
     }
 
     /** @return string all the messages that leave now, as a developer sees them */

@@ -47,9 +47,9 @@ final readonly class AuthServices
             . 'Run: orbel add auth (J64)',
         );
         $this->otps = new Otps($core->transaction);
-        $this->codes = new OtpCodes($settings->keys);
+        $this->codes = new OtpCodes($settings->keys());
         $this->check = new OtpCheck($this->otps, $this->codes);
-        $limits = new OtpLimits($core->counter, $settings->otpsPerIp);
+        $limits = new OtpLimits($core->counter, $settings->otpsPerIp());
         $this->outbox = new OtpOutbox($this->otps, $core->outbox);
         $this->sender = new OtpSender($core->transaction, $limits, $this->outbox);
     }

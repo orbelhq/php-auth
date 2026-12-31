@@ -104,14 +104,14 @@ final class SecondProof extends SignInWay
     public function objects(AuthServices $services): array
     {
         $core = $services->core;
-        $authenticators = new Authenticators($core->transaction, $services->settings->secrets);
+        $authenticators = new Authenticators($core->transaction, $services->settings->secrets());
 
         return [
             ...($core->secondProofs === null ? [] : [AddAuthenticator::class => new AddAuthenticator(
                 $core->secondProofs,
                 $authenticators,
                 $services->users,
-                $services->settings->service,
+                $services->settings->service(),
             )]),
             ResetMfa::class => new ResetMfa(
                 $core->transaction,
