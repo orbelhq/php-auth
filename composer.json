@@ -1,0 +1,93 @@
+{
+    "name": "orbel/auth",
+    "description": "The other ways to sign in to an API made with Orbel for PHP.",
+    "type": "orbel-package",
+    "keywords": [
+        "api",
+        "authentication",
+        "orbel",
+        "otp",
+        "session"
+    ],
+    "homepage": "https://orbelhq.com",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Hassane Dao",
+            "homepage": "https://github.com/daohassane"
+        },
+        {
+            "name": "Houssene Dao",
+            "homepage": "https://github.com/houssenedao"
+        },
+        {
+            "name": "Orbel contributors",
+            "homepage": "https://github.com/orbelhq/php-auth/graphs/contributors"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/orbelhq/php-auth/issues",
+        "source": "https://github.com/orbelhq/php-auth",
+        "docs": "https://orbelhq.com/docs",
+        "rss": "https://orbelhq.com/blog/feed.xml",
+        "security": "https://github.com/orbelhq/.github/blob/main/SECURITY.md"
+    },
+    "funding": [
+        {
+            "type": "github",
+            "url": "https://github.com/sponsors/orbelhq"
+        },
+        {
+            "type": "other",
+            "url": "https://orbelhq.com/sponsors"
+        }
+    ],
+    "require": {
+        "php": ">=8.5",
+        "ext-apcu": "*",
+        "ext-mbstring": "*",
+        "ext-openssl": "*",
+        "orbel/framework": "4.0.x-dev"
+    },
+    "require-dev": {
+        "ext-pdo": "*",
+        "firebase/php-jwt": "^7.0",
+        "giggsey/libphonenumber-for-php-lite": "^9.0",
+        "phpunit/phpunit": "^13.5",
+        "web-auth/cose-lib": "^4.9",
+        "web-auth/webauthn-lib": "^6.0"
+    },
+    "suggest": {
+        "firebase/php-jwt": "For Google and Apple, SignInMethod::google() and SignInMethod::apple()",
+        "giggsey/libphonenumber-for-php-lite": "For the codes by SMS, SignInMethod::smsOtp()",
+        "web-auth/cose-lib": "For the passkeys, installed with web-auth/webauthn-lib",
+        "web-auth/webauthn-lib": "For the passkeys, SignInMethod::passkey()"
+    },
+    "autoload": {
+        "psr-4": {
+            "Orbel\\SignIn\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Orbel\\SignIn\\Tests\\": "tests/",
+            "Members\\": [
+                "tests/Witness/auth/src/",
+                "tests/Witness/auth/faults/two-user-providers/src/",
+                "tests/Witness/auth/google-and-apple/src/",
+                "tests/Witness/auth/mfa/src/",
+                "tests/Witness/auth/new-accounts/src/",
+                "tests/Witness/auth/passkeys-as-only-line/src/",
+                "tests/Witness/auth/sms/src/"
+            ]
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "extra": {
+        "orbel": "Orbel\\SignIn\\AuthPackage"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
