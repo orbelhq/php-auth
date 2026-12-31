@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Orbel\SignIn\Tests\IdTokens;
 
 use Orbel\Http\Client\Http;
+use Orbel\SignIn\IdTokens\PublishedKeys;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 #[RunTestsInSeparateProcesses]
@@ -43,13 +45,18 @@ final class ProviderKeysTest extends TestCase
         self::assertSame(201, $user->signedBy($new)->signIn()->status);
     }
 
-    public function testAnswersThatTheCompanyIsAbsent(): void
+    public function testCallsAnAbsentCompanyOnceAMinuteToo(): void
     {
         $user = UserIdToken::of(UserIdToken::project());
         $user->company->answer(500);
 
         self::assertSame(503, $user->signIn()->status);
         $user->company->answer();
+        $start = hrtime(true);
+        self::assertSame(503, $user->signIn()->status);
+        self::assertLessThan(1_000_000_000, hrtime(true) - $start);
+        self::assertSame([], self::calledAddresses());
+        $user->project->clock->advance('60 seconds');
         self::assertSame(201, $user->signIn()->status);
     }
 
@@ -81,13 +88,64 @@ final class ProviderKeysTest extends TestCase
         self::assertSame(201, $user->signIn()->status);
     }
 
-    public function testWaitsForTheRequestThatReadsThem(): void
+    /** A stranger would keep every thread of the server while a silent company answers nothing. */
+    public function testWaitsForNobodyWhenItKnowsSomeKeys(): void
     {
         $user = UserIdToken::of(UserIdToken::project());
-        apcu_store('auth:reading-keys:google', true, 1);
+        $user->signIn();
+        $user->project->clock->advance('60 seconds');
+        self::anotherRequestReads($user);
+        $start = hrtime(true);
 
-        self::assertSame(503, $user->signIn()->status);
+        self::assertSame(503, $user->signedBy(new PlayedCompany('invented'))->signIn()->status);
+        self::assertSame(201, $user->signIn()->status);
+        self::assertLessThan(2, (hrtime(true) - $start) / 1_000_000_000);
+    }
+
+    /** The second one knows that the first one waited for nothing. */
+    public function testWaitsAMomentForTheFirstKeys(): void
+    {
+        $user = UserIdToken::of(UserIdToken::project());
+        self::anotherRequestReads($user);
+        $start = hrtime(true);
+
+        $answers = [$user->signIn()->status, $user->signIn()->status];
+
+        self::assertSame([503, 503], $answers);
+        self::assertEqualsWithDelta(3, (hrtime(true) - $start) / 1_000_000_000, 1);
         self::assertSame([], self::calledAddresses());
+    }
+
+    private static function anotherRequestReads(UserIdToken $user): void
+    {
+        $minute = intdiv($user->project->clock->now()->getTimestamp(), 60);
+        apcu_store("auth:turn:{$minute}:google", true, 60);
+    }
+
+    #[TestWith(['59 minutes', 0])]
+    #[TestWith(['60 minutes', 1])]
+    public function testKeepsThemAnHour(string $waited, int $calls): void
+    {
+        $user = UserIdToken::of(UserIdToken::project());
+        $user->signIn();
+        $user->company->answer();
+
+        $user->project->clock->advance($waited);
+        $user->signIn();
+
+        self::assertCount($calls, self::calledAddresses());
+    }
+
+    public function testKeepsTheNewestKeysWhenAnOldAnswerComesLate(): void
+    {
+        $late = UserIdToken::of(UserIdToken::project());
+        $new = new PlayedCompany('key-2');
+        $minute = intdiv($late->project->clock->now()->getTimestamp(), 60);
+        apcu_store('auth:keys:google', PublishedKeys::of(['keys' => [$new->published()]], $minute + 1));
+
+        $late->signIn();
+
+        self::assertSame(201, $late->signedBy($new)->signIn()->status);
     }
 
     /** @return list<string> */

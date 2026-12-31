@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Orbel\SignIn\Tests\IdTokens;
 
-use DateTimeImmutable;
 use Orbel\Http\Client\ServiceFailed;
 use Orbel\SignIn\IdTokens\PublishedKeys;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -22,12 +21,15 @@ final class PublishedKeysTest extends TestCase
     {
         $this->expectException(ServiceFailed::class);
 
-        PublishedKeys::of($answer, new DateTimeImmutable());
+        PublishedKeys::of($answer, 0);
     }
 
-    public function testFindsNoKeyWithoutNumbers(): void
+    /** @param array<string, mixed> $numbers */
+    #[TestWith([[]], 'no number')]
+    #[TestWith([['e' => 'AQAB', 'n' => ['AQAB']]], 'a list in the place of a number')]
+    public function testFindsNoKeyWithoutNumbers(array $numbers): void
     {
-        $keys = PublishedKeys::of(['keys' => [['kid' => 'one', 'kty' => 'RSA']]], new DateTimeImmutable());
+        $keys = PublishedKeys::of(['keys' => [['kid' => 'one', 'kty' => 'RSA', ...$numbers]]], 0);
 
         self::assertNull($keys->find('one'));
     }
