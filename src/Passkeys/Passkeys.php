@@ -6,8 +6,8 @@ namespace Orbel\SignIn\Passkeys;
 
 use Orbel\Persistence\Row;
 use Orbel\Persistence\Source;
-use Orbel\Persistence\Statement;
-use Orbel\Persistence\Transaction;
+use Orbel\Persistence\Statement\Statement;
+use Orbel\Persistence\Transaction\Transaction;
 use Orbel\SignIn\AuthProblem;
 
 /**

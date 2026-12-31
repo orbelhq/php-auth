@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Orbel\SignIn\Otps;
 
 use Orbel\Application\Caller;
-use Orbel\Persistence\Transaction;
-use Orbel\Security\AccountProtection;
+use Orbel\Persistence\Transaction\Transaction;
 use Orbel\Security\NewSession;
 use Orbel\Security\NextStep;
 use Orbel\Security\Sessions;
 use Orbel\Security\SessionStart;
+use Orbel\Security\SignIn\AccountProtection;
 use Orbel\Security\UserProvider;
 use SensitiveParameter;
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Orbel\SignIn\Authenticators;
 
-use Orbel\Persistence\Transaction;
+use Orbel\Persistence\Transaction\Transaction;
 use SensitiveParameter;
 
 /**

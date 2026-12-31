@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Orbel\SignIn\IdTokens;
 
-use Orbel\Persistence\Outbox;
+use Orbel\Persistence\Aggregate\Outbox;
 use Orbel\Persistence\Row;
-use Orbel\Persistence\Statement;
-use Orbel\Persistence\Transaction;
+use Orbel\Persistence\Statement\Statement;
+use Orbel\Persistence\Transaction\Transaction;
 use Orbel\Security\AccountPart;
 use Orbel\SignIn\AuthProblem;
 use Orbel\SignIn\IdTokens\Events\AppleLinkRemoved;

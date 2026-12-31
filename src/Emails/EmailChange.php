@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Orbel\SignIn\Emails;
 
 use Orbel\Application\Caller;
-use Orbel\Persistence\Transaction;
-use Orbel\Security\AccountProtection;
+use Orbel\Persistence\Transaction\Transaction;
+use Orbel\Security\SignIn\AccountProtection;
 use Orbel\Security\UserProvider;
 use Orbel\SignIn\AuthProblem;
 use Orbel\SignIn\Otps\OtpPurpose;

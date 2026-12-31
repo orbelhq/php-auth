@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Orbel\SignIn\Authenticators;
 
 use Orbel\Persistence\Row;
-use Orbel\Persistence\Statement;
-use Orbel\Persistence\Transaction;
-use Orbel\Security\SecondStep;
+use Orbel\Persistence\Statement\Statement;
+use Orbel\Persistence\Transaction\Transaction;
+use Orbel\Security\SignIn\SecondStep;
 use Orbel\SignIn\AuthProblem;
 use Orbel\SignIn\Secrets;
 use Override;

@@ -9,7 +9,7 @@ use Orbel\Application\Page;
 use Orbel\Domain\ListOf;
 use Orbel\Persistence\Row;
 use Orbel\Persistence\Source;
-use Orbel\Persistence\Statement;
+use Orbel\Persistence\Statement\Statement;
 
 /** @internal */
 final readonly class ListAccountLinks

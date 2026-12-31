@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Orbel\SignIn\IdTokens;
 
-use Orbel\Persistence\Transaction;
+use Orbel\Persistence\Transaction\Transaction;
 use Orbel\Security\UserProvider;
 use Orbel\SignIn\AuthProblem;
 use Orbel\SignIn\UserCreator;
