@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Orbel\SignIn\Passkeys;
 
 use LogicException;
-use Orbel\Package\PackageTable;
+use Orbel\Composition\Package\PackageTable;
 use Orbel\Persistence\Aggregate\Outbox;
 use Orbel\Persistence\Transaction\Transaction;
 use Orbel\Routing\Route;

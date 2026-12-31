@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Orbel\SignIn;
 
 use LogicException;
-use Orbel\Package\Services;
+use Orbel\Composition\Package\Services;
 use Orbel\Security\UserProvider;
 use Orbel\SignIn\Otps\ContactChange;
 use Orbel\SignIn\Otps\OtpAccounts;

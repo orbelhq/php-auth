@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Orbel\SignIn\IdTokens;
 
 use Firebase\JWT\JWT;
-use Orbel\Package\PackageTable;
+use Orbel\Composition\Package\PackageTable;
 use Orbel\Routing\Route;
 use Orbel\Routing\RouteCollector;
 use Orbel\SignIn\AuthServices;

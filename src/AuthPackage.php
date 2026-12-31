@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Orbel\SignIn;
 
+use Orbel\Composition\Package\DeclaredFile;
+use Orbel\Composition\Package\Package;
+use Orbel\Composition\Package\PackageTable;
+use Orbel\Composition\Package\Services;
 use Orbel\Config\Settings;
 use Orbel\Jobs\JobCollector;
 use Orbel\Jobs\Listen;
-use Orbel\Package\DeclaredFile;
-use Orbel\Package\Package;
-use Orbel\Package\PackageTable;
-use Orbel\Package\Services;
 use Orbel\Persistence\Aggregate\Outbox;
 use Orbel\Persistence\Transaction\Transaction;
 use Orbel\Security\SignIn\Mfa;

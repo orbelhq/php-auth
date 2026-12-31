@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Orbel\SignIn;
 
 use LogicException;
-use Orbel\Package\DeclaredFile;
+use Orbel\Composition\Package\DeclaredFile;
 use Orbel\SignIn\Authenticators\SecondProof;
 use Orbel\SignIn\IdTokens\IdToken;
 use Orbel\SignIn\Otps\EmailOtp;
