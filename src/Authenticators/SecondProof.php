@@ -6,11 +6,11 @@ namespace Orbel\SignIn\Authenticators;
 
 use LogicException;
 use Orbel\Package\PackageTable;
-use Orbel\Persistence\Transaction;
+use Orbel\Persistence\Transaction\Transaction;
 use Orbel\Routing\Route;
 use Orbel\Routing\RouteCollector;
-use Orbel\Security\FinishSignIn;
-use Orbel\Security\Mfa;
+use Orbel\Security\SignIn\FinishSignIn;
+use Orbel\Security\SignIn\Mfa;
 use Orbel\SignIn\AuthServices;
 use Orbel\SignIn\IdTokens\SignInWithIdToken;
 use Orbel\SignIn\ResetMfa;

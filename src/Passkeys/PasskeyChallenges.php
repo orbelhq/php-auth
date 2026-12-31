@@ -7,8 +7,8 @@ namespace Orbel\SignIn\Passkeys;
 use DateTimeImmutable;
 use Orbel\Persistence\OldRows;
 use Orbel\Persistence\Row;
-use Orbel\Persistence\Statement;
-use Orbel\Persistence\Transaction;
+use Orbel\Persistence\Statement\Statement;
+use Orbel\Persistence\Transaction\Transaction;
 use Orbel\Security\AccountPart;
 use Override;
 

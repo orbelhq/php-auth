@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Orbel\SignIn\Authenticators;
 
 use Orbel\Application\Caller;
-use Orbel\Security\SecondProofs;
+use Orbel\Security\SignIn\SecondProofs;
 use Orbel\Security\UserProvider;
 use SensitiveParameter;
 

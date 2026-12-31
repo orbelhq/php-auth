@@ -7,7 +7,7 @@ namespace Orbel\SignIn\Otps;
 use Orbel\Application\Caller;
 use Orbel\Notifications\EmailMessage;
 use Orbel\Notifications\Notification;
-use Orbel\Persistence\Transaction;
+use Orbel\Persistence\Transaction\Transaction;
 use Orbel\Security\UserProvider;
 
 /** @internal */

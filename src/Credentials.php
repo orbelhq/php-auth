@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Orbel\SignIn;
 
 use Orbel\Security\AccountPart;
-use Orbel\Security\MfaEnrollments;
+use Orbel\Security\SignIn\MfaEnrollments;
 
 /** All that the package keeps of a user, such as a phone, a passkey or a linked account. */
 final readonly class Credentials

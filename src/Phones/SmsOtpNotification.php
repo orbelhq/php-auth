@@ -7,7 +7,7 @@ namespace Orbel\SignIn\Phones;
 use Orbel\Application\Caller;
 use Orbel\Notifications\Notification;
 use Orbel\Notifications\SmsMessage;
-use Orbel\Persistence\Transaction;
+use Orbel\Persistence\Transaction\Transaction;
 use Orbel\SignIn\Otps\OtpCodes;
 use Orbel\SignIn\Otps\Otps;
 

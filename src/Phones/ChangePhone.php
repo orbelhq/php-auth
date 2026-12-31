@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Orbel\SignIn\Phones;
 
 use Orbel\Application\Caller;
-use Orbel\Security\Limit;
-use Orbel\Security\SqlCounter;
-use Orbel\Security\TooManyRequests;
+use Orbel\Security\Limits\Limit;
+use Orbel\Security\Limits\SqlCounter;
+use Orbel\Security\Limits\TooManyRequests;
 use Orbel\SignIn\Otps\OtpPurpose;
 use Orbel\SignIn\Otps\OtpRequest;
 use Orbel\SignIn\Otps\OtpSent;

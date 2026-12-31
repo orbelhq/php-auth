@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Orbel\SignIn\Otps;
 
 use Orbel\Application\Caller;
-use Orbel\Persistence\Outbox;
+use Orbel\Persistence\Aggregate\Outbox;
 use Orbel\SignIn\Otps\Events\EmailReplaced;
 use Orbel\SignIn\Otps\Events\OtpRequested;
 use Orbel\SignIn\Otps\Events\PhoneReplaced;

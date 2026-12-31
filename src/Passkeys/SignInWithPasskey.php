@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Orbel\SignIn\Passkeys;
 
 use Orbel\Application\Caller;
-use Orbel\Persistence\Transaction;
+use Orbel\Persistence\Transaction\Transaction;
 use Orbel\Security\NewSession;
 use Orbel\Security\NextStep;
 use Orbel\Security\Sessions;

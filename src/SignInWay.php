@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Orbel\SignIn;
 
 use Orbel\Package\PackageTable;
+use Orbel\Persistence\Aggregate\Outbox;
 use Orbel\Persistence\Migration\Renewal;
-use Orbel\Persistence\Outbox;
-use Orbel\Persistence\Transaction;
+use Orbel\Persistence\Transaction\Transaction;
 use Orbel\Routing\Route;
 use Orbel\Security\AccountPart;
 

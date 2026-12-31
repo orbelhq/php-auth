@@ -6,11 +6,11 @@ namespace Orbel\SignIn;
 
 use Orbel\Application\Caller;
 use Orbel\Observability\Log;
-use Orbel\Persistence\Transaction;
+use Orbel\Persistence\Transaction\Transaction;
 use Orbel\Security\CallerCheck;
-use Orbel\Security\MfaEnrollments;
 use Orbel\Security\Password;
 use Orbel\Security\Sessions;
+use Orbel\Security\SignIn\MfaEnrollments;
 use Orbel\Security\UserProvider;
 use SensitiveParameter;
 

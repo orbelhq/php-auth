@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace Orbel\SignIn\Tests;
 
 use Orbel\Clock\SystemClock;
-use Orbel\Observability\Metrics;
-use Orbel\Persistence\Connection;
-use Orbel\Persistence\DatabaseUrl;
-use Orbel\Persistence\ReadSide;
-use Orbel\Persistence\Transaction;
+use Orbel\Observability\Metrics\Metrics;
+use Orbel\Persistence\Connection\Connection;
+use Orbel\Persistence\Connection\DatabaseUrl;
+use Orbel\Persistence\Connection\ReadSide;
+use Orbel\Persistence\Transaction\Transaction;
 use Orbel\Security\AccountParts;
-use Orbel\Security\ChosenSessionStore;
-use Orbel\Security\SessionFactory;
-use Orbel\Security\SessionLimits;
+use Orbel\Security\Session\ChosenSessionStore;
+use Orbel\Security\Session\SessionFactory;
+use Orbel\Security\Session\SessionLimits;
 use Orbel\Security\Sessions;
 use Orbel\SignIn\Otps\Otps;
 

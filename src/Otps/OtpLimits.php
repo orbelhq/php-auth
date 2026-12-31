@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Orbel\SignIn\Otps;
 
 use Orbel\Application\Caller;
-use Orbel\Security\Counter;
-use Orbel\Security\Limit;
-use Orbel\Security\PartitionKey;
-use Orbel\Security\Quota;
-use Orbel\Security\TooManyRequests;
+use Orbel\Security\Limits\Counter;
+use Orbel\Security\Limits\Limit;
+use Orbel\Security\Limits\PartitionKey;
+use Orbel\Security\Limits\Quota;
+use Orbel\Security\Limits\TooManyRequests;
 
 /**
  * How many codes leave, for all the addresses that send one together (J27).

@@ -6,7 +6,7 @@ namespace Orbel\SignIn\Pins;
 
 use Orbel\Application\Caller;
 use Orbel\Observability\Log;
-use Orbel\Persistence\Transaction;
+use Orbel\Persistence\Transaction\Transaction;
 use Orbel\Security\NewSession;
 use Orbel\Security\NextStep;
 use Orbel\Security\Sessions;

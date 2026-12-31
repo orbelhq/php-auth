@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Orbel\SignIn\Pins;
 
 use Orbel\Package\PackageTable;
-use Orbel\Persistence\Transaction;
+use Orbel\Persistence\Transaction\Transaction;
 use Orbel\Routing\Route;
 use Orbel\Routing\RouteCollector;
 use Orbel\SignIn\AuthServices;
