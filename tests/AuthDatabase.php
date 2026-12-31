@@ -10,6 +10,7 @@ use Orbel\Persistence\Connection;
 use Orbel\Persistence\DatabaseUrl;
 use Orbel\Persistence\ReadSide;
 use Orbel\Persistence\Transaction;
+use Orbel\Security\AccountParts;
 use Orbel\Security\ChosenSessionStore;
 use Orbel\Security\SessionFactory;
 use Orbel\Security\SessionLimits;
@@ -53,6 +54,6 @@ final readonly class AuthDatabase
             null,
         );
 
-        return $factory->sessionsFor($action, new ForgivingUsers(), []);
+        return $factory->sessionsFor($action, new ForgivingUsers(), new AccountParts());
     }
 }

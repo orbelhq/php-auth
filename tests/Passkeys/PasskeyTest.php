@@ -43,6 +43,7 @@ final class PasskeyTest extends TestCase
         $project = new AuthProject(UserPasskey::SETTINGS, $folder);
         $passkey = UserPasskey::addedTo($project, $project->signIn());
 
+        $project->clock->advance('1 second');
         $token = $project->signIn('another-harbour-43');
 
         self::assertNotSame('', $token);

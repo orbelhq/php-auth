@@ -11,6 +11,7 @@ use Orbel\Security\CallerCheck;
 use Orbel\Security\MfaEnrollments;
 use Orbel\Security\Password;
 use Orbel\Security\Sessions;
+use Orbel\Security\UserProvider;
 use SensitiveParameter;
 
 /** The recent sign in is the proof: the old password is not asked again. */
@@ -19,7 +20,7 @@ final readonly class ChangePassword
     /** @internal */
     public function __construct(
         private Transaction $transaction,
-        private PasswordChange $change,
+        private UserProvider $users,
         private Sessions $sessions,
         private CallerCheck $callers,
     ) {}
@@ -36,7 +37,8 @@ final readonly class ChangePassword
                 new MfaEnrollments($this->transaction)->notePasswordByEmail($caller->id);
             }
 
-            $this->change->run($this->sessions, $caller->id, $hash);
+            $this->users->changePassword($caller->id, $hash);
+            $this->sessions->endAllForNewPassword($caller->id);
         });
 
         Log::info('authn_password_change', 'A user changed their password', [

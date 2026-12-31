@@ -15,7 +15,6 @@ use Orbel\Package\Services;
 use Orbel\Persistence\Outbox;
 use Orbel\Persistence\Transaction;
 use Orbel\Routing\Route;
-use Orbel\Security\AccountPart;
 use Orbel\Security\Mfa;
 use Orbel\Security\MfaEnrollments;
 use Orbel\SignIn\Emails\EmailReplacedNotification;
@@ -193,11 +192,10 @@ final readonly class AuthPackage implements Package
     #[Override]
     public function objects(Services $core): array
     {
-        $endedByNewPassword = $this->partsEndedByNewPassword($core->transaction, $core->outbox);
-        $services = new AuthServices($core, $this->settings, $this->methods, $endedByNewPassword);
+        $services = new AuthServices($core, $this->settings, $this->methods);
         $common = [
             ...new AuthObjects($services)->all(),
-            Credentials::class => $this->credentials($core->transaction, $endedByNewPassword),
+            Credentials::class => $this->credentials($core->transaction, $core->outbox),
         ];
 
         return array_merge($common, ...array_map(
@@ -206,9 +204,9 @@ final readonly class AuthPackage implements Package
         ));
     }
 
-    /** @param list<AccountPart> $endedByNewPassword */
-    private function credentials(Transaction $transaction, array $endedByNewPassword): Credentials
+    private function credentials(Transaction $transaction, Outbox $outbox): Credentials
     {
+        $endedByNewPassword = $this->partsEndedByNewPassword($transaction, $outbox);
         $endedByErasure = array_map(
             static fn(SignInWay $way): array => $way->endedByErasure($transaction),
             $this->methods->all(),

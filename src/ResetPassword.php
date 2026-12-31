@@ -27,7 +27,6 @@ final readonly class ResetPassword
         private OtpCheck $check,
         private Otps $otps,
         private UserProvider $users,
-        private PasswordChange $change,
         private Sessions $sessions,
     ) {}
 
@@ -40,7 +39,8 @@ final readonly class ResetPassword
         $this->transaction->run(function () use ($caller, $input, $userId, $hash): void {
             $this->otps->finish($input->id);
             $this->noteMailbox($caller, $userId);
-            $this->change->run($this->sessions, $userId, $hash);
+            $this->users->changePassword($userId, $hash);
+            $this->sessions->endAllForNewPassword($userId);
         });
 
         Log::info('authn_password_change', 'A user chose a new password', [

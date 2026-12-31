@@ -6,7 +6,6 @@ namespace Orbel\SignIn;
 
 use LogicException;
 use Orbel\Package\Services;
-use Orbel\Security\AccountPart;
 use Orbel\Security\UserProvider;
 use Orbel\SignIn\Otps\ContactChange;
 use Orbel\SignIn\Otps\OtpAccounts;
@@ -37,20 +36,15 @@ final readonly class AuthServices
 
     public OtpSender $sender;
 
-    public PasswordChange $passwordChange;
-
-    /** @param list<AccountPart> $endedByNewPassword */
     public function __construct(
         public Services $core,
         public AuthSettings $settings,
         public SignInMethods $methods,
-        array $endedByNewPassword,
     ) {
         $this->users = $core->project->ownObjectOf(UserProvider::class, 'J64') ?? throw new LogicException(
             'The package auth needs the class of this project that implements UserProvider, in Infrastructure/. '
             . 'Run: orbel add auth (J64)',
         );
-        $this->passwordChange = new PasswordChange($this->users, $endedByNewPassword);
         $this->otps = new Otps($core->transaction);
         $this->codes = new OtpCodes($settings->keys);
         $this->check = new OtpCheck($this->otps, $this->codes);
