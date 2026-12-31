@@ -9,6 +9,7 @@ use DomainException;
 use Firebase\JWT\JWK;
 use Firebase\JWT\Key;
 use InvalidArgumentException;
+use Orbel\Http\Client\ServiceFailed;
 use UnexpectedValueException;
 
 /**
@@ -22,13 +23,18 @@ final readonly class PublishedKeys
     /** What Google and Apple sign with. A token never chooses it (J49). */
     private const string ALGORITHM = 'RS256';
 
-    /** @param array<mixed> $keys */
+    /** @param array<array<mixed>> $keys */
     private function __construct(private array $keys, private int $readAt) {}
 
     /** @param array<mixed> $answer */
     public static function of(array $answer, DateTimeImmutable $now): self
     {
-        return new self(is_array($answer['keys'] ?? null) ? $answer['keys'] : [], $now->getTimestamp());
+        $given = is_array($answer['keys'] ?? null) ? $answer['keys'] : [];
+        $keys = array_filter($given, self::canSign(...));
+
+        return $keys === []
+            ? throw new ServiceFailed('This company published no key.')
+            : new self($keys, $now->getTimestamp());
     }
 
     /** @return int how many seconds ago they were read */
@@ -39,19 +45,19 @@ final readonly class PublishedKeys
 
     public function find(string $name): ?Key
     {
-        $key = array_find($this->keys, static fn(mixed $key): bool => self::isNamed($key, $name));
+        $key = array_find($this->keys, static fn(array $key): bool => ($key['kid'] ?? null) === $name);
 
         try {
-            return is_array($key) ? JWK::parseKey($key, self::ALGORITHM) : null;
+            return $key === null ? null : JWK::parseKey($key, self::ALGORITHM);
         } catch (DomainException|InvalidArgumentException|UnexpectedValueException) {
             return null;
         }
     }
 
-    private static function isNamed(mixed $key, string $name): bool
+    /** @phpstan-assert-if-true array<mixed> $key */
+    private static function canSign(mixed $key): bool
     {
         return is_array($key)
-            && ($key['kid'] ?? null) === $name
             && ($key['kty'] ?? null) === 'RSA'
             && ($key['alg'] ?? self::ALGORITHM) === self::ALGORITHM;
     }

@@ -30,10 +30,11 @@ final readonly class IdTokenObjects
         $this->links = new AccountLinks($core->transaction, $core->outbox);
         $this->nonces = new Nonces($core->transaction);
         $this->check = new IdTokenCheck(new IdTokenVerifier($this->clientIds, new ProviderKeys()), $this->nonces);
-        $key = $this->clientIds->isUsed(IdentityProvider::Apple) ? $services->settings->appleKey() : null;
+        $key = $services->settings->appleKey($this->clientIds);
         $this->appleTokens = new AppleTokens(
             $core->transaction,
             $services->settings->secrets,
+            $this->links,
             $key === null ? null : new AppleApi($key),
         );
     }

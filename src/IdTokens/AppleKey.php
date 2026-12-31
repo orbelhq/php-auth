@@ -31,14 +31,17 @@ final readonly class AppleKey
     /** @return ?self null on the machine of a developer who has none */
     public static function read(Settings $given): ?self
     {
-        $settings = $given->withUsual(['ENVIRONMENT' => 'production', self::PRIVATE_KEY => 'none']);
-        $isAbsent = $settings->text(self::PRIVATE_KEY) === 'none';
+        $environment = $given->withUsual(['ENVIRONMENT' => 'production'])->text('ENVIRONMENT');
 
-        return $isAbsent && $settings->text('ENVIRONMENT') === 'local' ? null : new self(
-            $given->text('APPLE_TEAM_ID'),
-            $given->text('APPLE_KEY_ID'),
-            self::privateKey($given->text(self::PRIVATE_KEY)),
-        );
+        return $environment === 'local' ? self::readIfGiven($given) : self::readNow($given);
+    }
+
+    /** Without the button of Apple, some people who left can still wait for it. */
+    public static function readIfGiven(Settings $given): ?self
+    {
+        $isAbsent = $given->withUsual([self::PRIVATE_KEY => 'none'])->text(self::PRIVATE_KEY) === 'none';
+
+        return $isAbsent ? null : self::readNow($given);
     }
 
     /** @return string a JWT that names this application for five minutes */
@@ -53,6 +56,15 @@ final readonly class AppleKey
             'aud' => 'https://appleid.apple.com',
             'sub' => $clientId,
         ], $this->privateKey, 'ES256', $this->keyId);
+    }
+
+    private static function readNow(Settings $given): self
+    {
+        return new self(
+            $given->text('APPLE_TEAM_ID'),
+            $given->text('APPLE_KEY_ID'),
+            self::privateKey($given->text(self::PRIVATE_KEY)),
+        );
     }
 
     /** @param string $setting the file `.p8`, whose lines can be written `\n` */

@@ -10,6 +10,7 @@ use Orbel\CompositionRoot;
 use Orbel\Config\CoreSettings;
 use Orbel\Discovery\ProjectFolder;
 use Orbel\Discovery\Substitutes;
+use Orbel\Http\Client\Client;
 use Orbel\Http\Client\HttpClient;
 use Orbel\Http\Message\IncomingBody;
 use Orbel\Http\Message\Request;
@@ -53,11 +54,13 @@ final readonly class AuthProject
     /**
      * @param array<string, string> $settings
      * @param array<class-string, object> $objects what replaces a class of the project
+     * @param ?Client $calls what answers without `Http::fake()`
      */
     public function __construct(
         array $settings = [],
         string $folder = self::FOLDER,
         array $objects = [],
+        ?Client $calls = null,
     ) {
         $this->clock = $clock = new TestClock();
         $this->logs = new LogFile();
@@ -70,7 +73,7 @@ final readonly class AuthProject
             new Substitutes(
                 $clock,
                 static fn(Engine $engine): Engine => new TestEngine($engine, $clock),
-                static fn(HttpClient $client): HttpClient => $client,
+                static fn(HttpClient $client): Client => $calls ?? $client,
                 null,
                 [],
                 $objects,

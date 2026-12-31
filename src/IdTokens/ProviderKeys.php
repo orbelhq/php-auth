@@ -23,14 +23,25 @@ final readonly class ProviderKeys
 
     private const int MOST_SECONDS_OF_A_READ = 15;
 
+    private const int NANOSECONDS_OF_A_SECOND = 1_000_000_000;
+
     private const int MICROSECONDS_BETWEEN_TWO_LOOKS = 20_000;
 
     /** An unknown key is maybe a new one: it makes this server read them again, once a minute at most (J49). */
     public function find(IdentityProvider $provider, string $name, DateTimeImmutable $now): ?Key
     {
         $known = self::known($provider);
+        $key = $known?->find($name);
 
-        return $known?->find($name) ?? (self::isRecent($known, $now) ? null : self::read($provider, $now)->find($name));
+        if ($key !== null || self::isRecent($known, $now)) {
+            return $key;
+        }
+
+        if ($known !== null && self::hasJustFailed($provider, $now)) {
+            throw new ServiceUnavailable("Nobody could read the new keys of {$provider->value}.");
+        }
+
+        return self::read($provider, $now)->find($name);
     }
 
     private static function read(IdentityProvider $provider, DateTimeImmutable $now): PublishedKeys
@@ -50,7 +61,9 @@ final readonly class ProviderKeys
     {
         try {
             $keys = PublishedKeys::of(Http::get($provider->keysAddress())->json(), $now);
-        } catch (ServiceFailed $error) {
+        } catch (ServiceFailed|ServiceUnavailable $error) {
+            apcu_store(self::failureOf($provider), $now->getTimestamp(), self::SECONDS_KEPT);
+
             throw new ServiceUnavailable("Nobody can read the keys of {$provider->value}.", $error->response);
         }
 
@@ -61,7 +74,9 @@ final readonly class ProviderKeys
 
     private static function waitForTheOneThatReads(IdentityProvider $provider, DateTimeImmutable $now): PublishedKeys
     {
-        while (apcu_exists(self::turnOf($provider))) {
+        $end = hrtime(true) + self::MOST_SECONDS_OF_A_READ * self::NANOSECONDS_OF_A_SECOND;
+
+        while (apcu_exists(self::turnOf($provider)) && hrtime(true) < $end) {
             usleep(self::MICROSECONDS_BETWEEN_TWO_LOOKS);
         }
 
@@ -81,6 +96,13 @@ final readonly class ProviderKeys
         return $keys !== null && $keys->age($now) < self::SECONDS_BETWEEN_TWO_READS;
     }
 
+    private static function hasJustFailed(IdentityProvider $provider, DateTimeImmutable $now): bool
+    {
+        $failed = apcu_fetch(self::failureOf($provider));
+
+        return is_int($failed) && $now->getTimestamp() - $failed < self::SECONDS_BETWEEN_TWO_READS;
+    }
+
     private static function known(IdentityProvider $provider): ?PublishedKeys
     {
         $known = apcu_fetch(self::nameOf($provider));
@@ -91,6 +113,11 @@ final readonly class ProviderKeys
     private static function nameOf(IdentityProvider $provider): string
     {
         return "auth:keys:{$provider->value}";
+    }
+
+    private static function failureOf(IdentityProvider $provider): string
+    {
+        return "auth:keys-failed:{$provider->value}";
     }
 
     private static function turnOf(IdentityProvider $provider): string

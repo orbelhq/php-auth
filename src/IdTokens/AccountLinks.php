@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Orbel\SignIn\IdTokens;
 
 use Orbel\Persistence\Outbox;
+use Orbel\Persistence\Row;
 use Orbel\Persistence\Statement;
 use Orbel\Persistence\Transaction;
 use Orbel\Security\AccountPart;
@@ -27,8 +28,8 @@ final readonly class AccountLinks implements AccountPart
     private const string ADD = 'INSERT INTO account_links (id, provider, subject, user_id, created_at) '
         . 'VALUES (?, ?, ?, ?, ?)';
 
-    private const string KEPT_FOR_APPLE = 'SELECT id FROM account_links '
-        . 'WHERE id IN (?) AND apple_token IS NOT NULL';
+    private const string KEEP_FOR_APPLE = 'INSERT INTO account_links '
+        . '(id, provider, subject, user_id, created_at, client_id, apple_token) VALUES (?, ?, ?, ?, ?, ?, ?)';
 
     /** Its own identifier replaces the subject: the same person can come back meanwhile. */
     private const string LEAVE = "UPDATE account_links SET user_id = '', subject = id WHERE id = ?";
@@ -77,18 +78,39 @@ final readonly class AccountLinks implements AccountPart
             return;
         }
 
-        foreach ($this->transaction->rowsForUpdate(self::KEPT_FOR_APPLE, $ids) as $row) {
-            $id = $row->text('id');
-            $this->transaction->execute(self::LEAVE, $id);
-            $this->outbox->add("account_links {$id}", [new AppleLinkRemoved($id)]);
+        // Every row is locked first: the token of Apple can arrive at the same moment.
+        $rows = $this->transaction->rowsForUpdate('SELECT id, apple_token FROM account_links WHERE id IN (?)', $ids);
+        $kept = array_filter($rows, static fn(Row $row): bool => !$row->isEmpty('apple_token'));
+
+        foreach ($kept as $row) {
+            $this->transaction->execute(self::LEAVE, $row->text('id'));
+            $this->tellApple($row->text('id'));
         }
 
         $this->transaction->execute('DELETE FROM account_links WHERE id IN (?) AND apple_token IS NULL', $ids);
+    }
+
+    /**
+     * For a link that somebody removed while Apple was giving its token.
+     *
+     * @param string $token encrypted
+     */
+    public function keepForApple(string $linkId, string $clientId, string $token): void
+    {
+        $now = $this->transaction->currentTime();
+        $values = [$linkId, IdentityProvider::Apple, $linkId, self::NOBODY, $now, $clientId, $token];
+        $this->transaction->execute(self::KEEP_FOR_APPLE, ...$values);
+        $this->tellApple($linkId);
     }
 
     #[Override]
     public function revokeAll(string $userId): void
     {
         $this->remove(array_keys($this->providersOf($userId)));
+    }
+
+    private function tellApple(string $linkId): void
+    {
+        $this->outbox->add("account_links {$linkId}", [new AppleLinkRemoved($linkId)]);
     }
 }

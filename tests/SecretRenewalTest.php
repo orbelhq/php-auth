@@ -60,7 +60,10 @@ final class SecretRenewalTest extends TestCase
     public function testRenewsTheTokenOfApple(): void
     {
         $project = UserIdToken::project(settings: new AppleAccount()->settings());
-        UserIdToken::of($project, UserIdToken::APPLE)->signIn('the-code');
+        $user = UserIdToken::of($project, UserIdToken::APPLE);
+        $token = $user->openSession('the-code');
+        $userId = Json::text($project->column('SELECT user_id FROM account_links')[0] ?? '');
+        $project->post("/v1/users/{$userId}/erase", ['isRefused' => false], $token);
         $transaction = new AuthDatabase($project)->transaction;
         $keys = AuthKeys::of(self::NEW . ',' . AuthProject::KEY)->secretsFor('auth secrets');
 
@@ -71,6 +74,17 @@ final class SecretRenewalTest extends TestCase
             PlayedCompany::REFRESH_TOKEN,
             AuthKeys::of(self::NEW)->secretsFor('auth secrets')->decrypt($kept),
         );
+    }
+
+    public function testRefusesToLoseATokenOfApple(): void
+    {
+        $project = UserIdToken::project(settings: new AppleAccount()->settings());
+        UserIdToken::of($project, UserIdToken::APPLE)->signIn('the-code');
+        $secrets = AuthKeys::of(self::NEW)->secretsFor('auth secrets');
+
+        $this->expectExceptionMessage('AUTH_KEY');
+
+        SecretRenewal::ofAppleTokens(new AuthDatabase($project)->transaction, $secrets)->run();
     }
 
     public function testChangesNothingTheSecondTime(): void

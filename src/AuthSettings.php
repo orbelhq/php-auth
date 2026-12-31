@@ -62,9 +62,11 @@ final readonly class AuthSettings
         return ClientIds::read($this->given, $providers);
     }
 
-    /** @return ?AppleKey null on the machine of a developer who has none */
-    public function appleKey(): ?AppleKey
+    /** @return ?AppleKey null when nothing needs it */
+    public function appleKey(ClientIds $clientIds): ?AppleKey
     {
-        return AppleKey::read($this->given);
+        return $clientIds->isUsed(IdentityProvider::Apple)
+            ? AppleKey::read($this->given)
+            : AppleKey::readIfGiven($this->given);
     }
 }

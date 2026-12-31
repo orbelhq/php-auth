@@ -32,6 +32,7 @@ final readonly class AppleTokens
     public function __construct(
         private Transaction $transaction,
         private Secrets $secrets,
+        private AccountLinks $links,
         private ?AppleApi $apple,
     ) {}
 
@@ -84,8 +85,19 @@ final readonly class AppleTokens
 
     private function keep(string $linkId, string $encrypted, string $clientId): void
     {
-        $this->transaction->run(
-            fn(): int => $this->transaction->execute(self::KEEP, $encrypted, $clientId, $linkId),
-        );
+        $this->transaction->run(function () use ($linkId, $encrypted, $clientId): void {
+            $isKept = $this->transaction->execute(self::KEEP, $encrypted, $clientId, $linkId) === 1;
+
+            if (!$isKept && !$this->exists($linkId)) {
+                $this->links->keepForApple($linkId, $clientId, $encrypted);
+            }
+        });
+    }
+
+    private function exists(string $linkId): bool
+    {
+        $find = Statement::of('SELECT id FROM account_links WHERE id = ?', [$linkId]);
+
+        return $this->transaction->rows($find) !== [];
     }
 }

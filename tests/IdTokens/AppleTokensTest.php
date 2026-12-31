@@ -9,6 +9,7 @@ use Orbel\Http\Client\Http;
 use Orbel\Http\Client\HttpRequest;
 use Orbel\Http\Client\ServiceFailed;
 use Orbel\SignIn\AuthKeys;
+use Orbel\SignIn\IdTokens\AccountLinks;
 use Orbel\SignIn\IdTokens\AppleTokens;
 use Orbel\SignIn\Tests\AuthDatabase;
 use Orbel\SignIn\Tests\AuthProject;
@@ -150,11 +151,31 @@ final class AppleTokensTest extends TestCase
     {
         $user = self::userOf(new AppleAccount());
         $secrets = AuthKeys::of(AuthProject::KEY)->secretsFor('auth secrets');
-        $tokens = new AppleTokens(new AuthDatabase($user->project)->transaction, $secrets, null);
+        $transaction = new AuthDatabase($user->project)->transaction;
+        $links = new AccountLinks($transaction, new ForgottenEvents());
+        $tokens = new AppleTokens($transaction, $secrets, $links, null);
 
         $tokens->revoke('told-already');
 
         self::assertSame([], Http::sent());
+    }
+
+    public function testTellsAppleWhenThePersonLeavesWhileItAnswers(): void
+    {
+        $settings = new AppleAccount()->settings() + UserIdToken::SETTINGS;
+        $apple = new SlowApple();
+        $project = new AuthProject($settings, UserIdToken::folder('google-and-apple'), calls: $apple);
+        $apple->meanwhile = static fn() => $project->change('DELETE FROM account_links');
+        $user = UserIdToken::of($project, UserIdToken::APPLE);
+        $user->signIn();
+        Http::stopFaking();
+
+        self::assertSame(201, $user->signIn('the-code')->status);
+        $user->company->answer();
+        $user->project->messages();
+
+        self::assertSame(PlayedCompany::REFRESH_TOKEN, self::callsTo(self::REVOKE)[0]->form['token'] ?? '');
+        self::assertSame([], $user->project->column(self::KEPT));
     }
 
     public function testLetsThePersonComeBackBeforeAppleKnows(): void

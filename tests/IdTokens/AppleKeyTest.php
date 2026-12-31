@@ -51,6 +51,14 @@ final class AppleKeyTest extends TestCase
         self::assertNull(AppleKey::read(new Settings(['ENVIRONMENT' => 'local'])));
     }
 
+    public function testServesWithoutTheButtonOfAppleOnlyWhenItIsGiven(): void
+    {
+        $given = new Settings(new AppleAccount()->settings());
+
+        self::assertInstanceOf(AppleKey::class, AppleKey::readIfGiven($given));
+        self::assertNull(AppleKey::readIfGiven(new Settings([])));
+    }
+
     #[TestWith(['APPLE_TEAM_ID'])]
     #[TestWith(['APPLE_KEY_ID'])]
     #[TestWith(['APPLE_PRIVATE_KEY'])]

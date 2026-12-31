@@ -27,6 +27,15 @@ final class RemoveAccountLinkTest extends TestCase
         self::assertSame('account_not_linked', $user->signIn()->code);
     }
 
+    public function testAsksARecentSignIn(): void
+    {
+        $user = UserIdToken::of(UserIdToken::project());
+        $token = $user->openSession();
+        $user->project->clock->advance('10 minutes');
+
+        self::assertSame('recent_login_required', self::removeLinkOf($user->project, $token)->code);
+    }
+
     public function testRefusesTheLinkOfAnotherUser(): void
     {
         $user = UserIdToken::of(UserIdToken::project());

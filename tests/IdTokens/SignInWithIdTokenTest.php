@@ -43,6 +43,7 @@ final class SignInWithIdTokenTest extends TestCase
 
         self::assertSame([401, 'wrong_id_token'], [$refused->status, $refused->code]);
         self::assertSame(1, $user->project->logs->count('authn_login_fail'));
+        self::assertStringNotContainsString(UserIdToken::GOOGLE['email'], $user->project->logs->text());
     }
 
     /** @param array<string, mixed> $claims */
@@ -103,7 +104,7 @@ final class SignInWithIdTokenTest extends TestCase
     /** @param array<string, mixed> $claims */
     #[TestWith([UserIdToken::GOOGLE, 'tom@gmail.com'], 'a mailbox of google')]
     #[TestWith([['email' => 'Tom@Gmail.com'] + UserIdToken::GOOGLE, 'tom@gmail.com'], 'capital letters')]
-    #[TestWith([['email' => 'tom@acme.com', 'hd' => 'acme.com'] + UserIdToken::GOOGLE, 'tom@acme.com'], 'a workspace')]
+    #[TestWith([['email' => 'tom@acme.com', 'hd' => 'Acme.com'] + UserIdToken::GOOGLE, 'tom@acme.com'], 'a workspace')]
     #[TestWith([['email' => 'tom@acme.com', 'hd' => 'other.com'] + UserIdToken::GOOGLE, 'none'], 'another workspace')]
     #[TestWith([['email' => 'tom@acme.com'] + UserIdToken::GOOGLE, 'none'], 'a mailbox that google does not hold')]
     #[TestWith([['email_verified' => false] + UserIdToken::GOOGLE, 'none'], 'an email that nobody checked')]

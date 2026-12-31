@@ -53,6 +53,34 @@ final class ProviderKeysTest extends TestCase
         self::assertSame(201, $user->signIn()->status);
     }
 
+    /** Known keys still serve, and a stranger who invents names does not make this server call each time. */
+    public function testReadsThemOnceAMinuteAlsoWhenTheCompanyFails(): void
+    {
+        $user = UserIdToken::of(UserIdToken::project());
+        $user->signIn();
+        $stranger = $user->signedBy(new PlayedCompany('invented'));
+        $user->project->clock->advance('60 seconds');
+        $user->company->answer(500);
+
+        self::assertSame([503, 503], [$stranger->signIn()->status, $stranger->signIn()->status]);
+        self::assertCount(1, self::calledAddresses());
+        self::assertSame(201, $user->signIn()->status);
+        $user->company->answer();
+        $user->project->clock->advance('60 seconds');
+        self::assertSame(401, $stranger->signIn()->status);
+    }
+
+    public function testKeepsTheKnownKeysWhenAnAnswerHoldsNone(): void
+    {
+        $user = UserIdToken::of(UserIdToken::project());
+        $user->signIn();
+        $user->project->clock->advance('60 seconds');
+        Http::fake(body: ['maintenance' => true]);
+
+        self::assertSame(503, $user->signedBy(new PlayedCompany('key-2'))->signIn()->status);
+        self::assertSame(201, $user->signIn()->status);
+    }
+
     public function testWaitsForTheRequestThatReadsThem(): void
     {
         $user = UserIdToken::of(UserIdToken::project());
