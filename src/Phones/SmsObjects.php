@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Orbel\SignIn\Phones;
 
 use Orbel\SignIn\AuthServices;
+use Orbel\SignIn\UserCreator;
 
 /**
  * What the codes by SMS run.
@@ -15,10 +16,19 @@ final readonly class SmsObjects
 {
     private SmsOtpSender $sender;
 
-    public function __construct(private AuthServices $services, private Countries $countries, int $perDay)
-    {
-        $limit = new SmsPerDay($services->core->transaction, $perDay);
+    private Phones $phones;
+
+    private PhoneAccounts $accounts;
+
+    public function __construct(
+        private AuthServices $services,
+        private Countries $countries,
+        SmsPerDay $limit,
+        ?UserCreator $creator,
+    ) {
         $this->sender = new SmsOtpSender($services->sender, $countries, $limit);
+        $this->phones = new Phones($services->core->transaction);
+        $this->accounts = new PhoneAccounts($this->phones, $creator);
     }
 
     /** @return array<class-string, object> */
@@ -42,16 +52,16 @@ final readonly class SmsObjects
 
     public function sendOtp(): SendSmsOtp
     {
-        return new SendSmsOtp($this->sender, new Phones($this->services->core->transaction));
+        return new SendSmsOtp($this->sender, $this->accounts);
     }
 
     public function signIn(): SignInWithSmsOtp
     {
-        return new SignInWithSmsOtp($this->services->otpSignIn(SignInWithSmsOtp::class));
+        return new SignInWithSmsOtp($this->services->otpSignIn(SignInWithSmsOtp::class, $this->accounts));
     }
 
     private function change(): PhoneChange
     {
-        return new PhoneChange(new Phones($this->services->core->transaction), $this->countries);
+        return new PhoneChange($this->phones, $this->countries);
     }
 }

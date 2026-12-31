@@ -7,12 +7,17 @@ namespace Orbel\SignIn\Otps;
 use Orbel\Routing\Route;
 use Orbel\Routing\RouteCollector;
 use Orbel\SignIn\AuthServices;
+use Orbel\SignIn\CreatesAccounts;
+use Orbel\SignIn\Emails\EmailAccounts;
 use Orbel\SignIn\SignInWay;
 use Override;
 
-/** @internal */
+/** The codes by email. */
 final class EmailOtp extends SignInWay
 {
+    use CreatesAccounts;
+
+    /** @internal */
     #[Override]
     public function routes(): array
     {
@@ -25,6 +30,7 @@ final class EmailOtp extends SignInWay
         }, self::class)->routes;
     }
 
+    /** @internal */
     #[Override]
     public function objects(AuthServices $services): array
     {
@@ -34,13 +40,20 @@ final class EmailOtp extends SignInWay
         ];
     }
 
+    /** @internal */
     public function sendOtp(AuthServices $services): SendEmailOtp
     {
-        return new SendEmailOtp($services->sender, $services->users);
+        return new SendEmailOtp($services->sender, $this->accounts($services));
     }
 
+    /** @internal */
     public function signIn(AuthServices $services): SignInWithEmailOtp
     {
-        return new SignInWithEmailOtp($services->otpSignIn(SignInWithEmailOtp::class));
+        return new SignInWithEmailOtp($services->otpSignIn(SignInWithEmailOtp::class, $this->accounts($services)));
+    }
+
+    private function accounts(AuthServices $services): EmailAccounts
+    {
+        return new EmailAccounts($services->users, $this->creatorOf($services));
     }
 }

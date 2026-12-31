@@ -18,7 +18,7 @@ final readonly class OtpCheck
     {
         $request = $this->otps->countTry($received, $caller->now);
 
-        if ($request === null || !$this->codes->isRight($received) || $request->userId === '') {
+        if ($request === null || !$this->codes->isRight($received) || !$request->hasReceiver()) {
             Log::warn('authn_login_fail', 'Somebody gave a wrong code', ['client.address' => $caller->address]);
 
             throw AuthProblem::wrongCode();

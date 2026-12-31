@@ -31,6 +31,16 @@ final readonly class UserPhone
         return new AuthProject(folder: $folder);
     }
 
+    /** The first right code of an email or of a phone creates its account. */
+    public static function projectWithNewAccounts(): AuthProject
+    {
+        $folder = WitnessFolder::of('sms');
+        WitnessFolder::change($folder, 'new-accounts');
+        unlink("{$folder}/src/Notifications/Infrastructure/Channels.php");
+
+        return new AuthProject(folder: $folder);
+    }
+
     public static function addedTo(AuthProject $project, string $number = self::IVORIAN): self
     {
         $phone = new self($project, $number);

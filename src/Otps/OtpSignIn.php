@@ -26,6 +26,7 @@ final readonly class OtpSignIn
         private OtpCheck $check,
         private Otps $otps,
         private UserProvider $users,
+        private OtpAccounts $accounts,
         private Sessions $sessions,
     ) {}
 
@@ -35,9 +36,10 @@ final readonly class OtpSignIn
         #[SensitiveParameter]
         SignInWithOtpInput $input,
     ): NewSession|NextStep {
-        $userId = $this->check->check($caller, new ReceivedCode($purpose, $input->id, $input->code))->userId;
+        $request = $this->check->check($caller, new ReceivedCode($purpose, $input->id, $input->code));
 
-        return $this->transaction->run(function () use ($caller, $purpose, $input, $userId): NewSession|NextStep {
+        return $this->transaction->run(function () use ($caller, $purpose, $input, $request): NewSession|NextStep {
+            $userId = $request->userId === '' ? $this->findOrCreate($request->contact) : $request->userId;
             $this->otps->finish($input->id);
             $this->users->checkCanSignIn($userId);
 
@@ -47,6 +49,14 @@ final readonly class OtpSignIn
 
             return $this->sessions->start($caller, new SessionStart($userId, $input->deviceName));
         });
+    }
+
+    /** Two codes of the same contact can come back together: the second one waits here, then finds the account. */
+    private function findOrCreate(string $contact): string
+    {
+        $this->transaction->lock("new account {$contact}");
+
+        return $this->accounts->findOrCreate($contact);
     }
 
     /** Only a code received by email makes a place known (J5). */

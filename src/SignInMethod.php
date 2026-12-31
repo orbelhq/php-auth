@@ -13,9 +13,12 @@ use Orbel\SignIn\Pins\Pin;
 final class SignInMethod
 {
     /** A code that arrives by email. */
-    public static function emailOtp(): void
+    public static function emailOtp(): EmailOtp
     {
-        SignInMethods::add('emailOtp', new EmailOtp());
+        $line = new EmailOtp();
+        SignInMethods::add('emailOtp', $line);
+
+        return $line;
     }
 
     /**

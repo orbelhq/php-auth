@@ -11,6 +11,7 @@ use Orbel\Package\PackageTable;
 use Orbel\Routing\Route;
 use Orbel\Routing\RouteCollector;
 use Orbel\SignIn\AuthServices;
+use Orbel\SignIn\CreatesAccounts;
 use Orbel\SignIn\Otps\Events\PhoneReplaced;
 use Orbel\SignIn\Otps\Events\SmsOtpRequested;
 use Orbel\SignIn\RequiredLibrary;
@@ -20,6 +21,8 @@ use Override;
 /** The codes by SMS. */
 final class SmsOtp extends SignInWay
 {
+    use CreatesAccounts;
+
     private const string TABLE = __DIR__ . '/../../stubs/create_user_phones.sql';
 
     private readonly Countries $countries;
@@ -111,6 +114,11 @@ final class SmsOtp extends SignInWay
     /** @internal */
     public function smsObjects(AuthServices $services): SmsObjects
     {
-        return new SmsObjects($services, $this->countries, $this->perDay);
+        return new SmsObjects(
+            $services,
+            $this->countries,
+            new SmsPerDay($services->core->transaction, $this->perDay),
+            $this->creatorOf($services),
+        );
     }
 }

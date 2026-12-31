@@ -33,7 +33,7 @@ final readonly class SmsPerDay
     /** Only an SMS that leaves counts for this day, and an unknown phone does the same work (J26). */
     public function count(Caller $caller, OtpRequest $request): void
     {
-        $counted = $request->userId === '' ? 'no sms' : 'sms';
+        $counted = $request->hasReceiver() ? 'sms' : 'no sms';
 
         self::refuseExcess($this->counter->look($this->limit, self::key('sms'), $caller->now));
         $quota = $this->counter->count($this->limit, self::key($counted), $caller->now);

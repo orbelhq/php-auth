@@ -12,7 +12,10 @@ for project in pins mfa sms; do
     complete "$project" .
 done
 
-for fault in method-written-twice no-user-provider two-user-providers mfa-exemption-without-route; do
+complete new-accounts sms
+
+for fault in method-written-twice no-user-provider two-user-providers no-user-creator \
+    mfa-exemption-without-route; do
     complete "faults/$fault" .
 done
 

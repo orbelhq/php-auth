@@ -8,10 +8,13 @@ use Orbel\Domain\AggregateRoot;
 
 final class User extends AggregateRoot
 {
-    /** @param ?string $passwordHash null for an invited user, who did not choose a password yet */
+    /**
+     * @param ?EmailAddress $email null for a user who came with a phone
+     * @param ?string $passwordHash null for an invited user, who did not choose a password yet
+     */
     public function __construct(
         public readonly UserId $id,
-        public private(set) EmailAddress $email,
+        public private(set) ?EmailAddress $email,
         public private(set) ?string $passwordHash,
     ) {}
 

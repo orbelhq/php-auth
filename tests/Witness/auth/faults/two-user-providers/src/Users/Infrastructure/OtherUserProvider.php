@@ -22,9 +22,9 @@ final readonly class OtherUserProvider implements UserProvider
     }
 
     #[Override]
-    public function getEmail(string $userId): string
+    public function getEmail(string $userId): ?string
     {
-        return $this->get($userId)->email->value;
+        return $this->get($userId)->email?->value;
     }
 
     #[Override]

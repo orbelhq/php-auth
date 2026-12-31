@@ -8,6 +8,7 @@ use LogicException;
 use Orbel\Package\Services;
 use Orbel\Security\UserProvider;
 use Orbel\SignIn\Otps\ContactChange;
+use Orbel\SignIn\Otps\OtpAccounts;
 use Orbel\SignIn\Otps\OtpCheck;
 use Orbel\SignIn\Otps\OtpCodes;
 use Orbel\SignIn\Otps\OtpLimits;
@@ -49,14 +50,23 @@ final readonly class AuthServices
         $this->sender = new OtpSender($core->transaction, $limits, $this->outbox);
     }
 
+    public function userCreator(): UserCreator
+    {
+        return $this->core->ownObjectOf(UserCreator::class, 'J64') ?? throw new LogicException(
+            'createsAccount() needs the class of this project that implements UserCreator, in Infrastructure/. '
+            . 'Write it, or delete createsAccount() in SignInMethods.php (J64)',
+        );
+    }
+
     /** @param class-string $action the one that the session names as its method */
-    public function otpSignIn(string $action): OtpSignIn
+    public function otpSignIn(string $action, OtpAccounts $accounts): OtpSignIn
     {
         return new OtpSignIn(
             $this->core->transaction,
             $this->check,
             $this->otps,
             $this->users,
+            $accounts,
             $this->core->sessionsFor($action),
         );
     }

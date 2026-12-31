@@ -38,7 +38,7 @@ final readonly class OtpNotification extends Notification
         return $this->transaction->run(function () use ($otpId): ?string {
             $request = new Otps($this->transaction)->find($otpId);
 
-            return $request === null || $request->userId === '' ? null : $this->emailFor($request);
+            return $request?->hasReceiver() === true ? $this->emailFor($request) : null;
         });
     }
 
