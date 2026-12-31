@@ -6,6 +6,7 @@ namespace Orbel\SignIn;
 
 use LogicException;
 use Orbel\Package\Services;
+use Orbel\Security\AccountPart;
 use Orbel\Security\UserProvider;
 use Orbel\SignIn\Otps\ContactChange;
 use Orbel\SignIn\Otps\OtpAccounts;
@@ -36,12 +37,19 @@ final readonly class AuthServices
 
     public OtpSender $sender;
 
-    public function __construct(public Services $core, public AuthSettings $settings)
-    {
-        $this->users = $core->ownObjectOf(UserProvider::class, 'J64') ?? throw new LogicException(
+    public PasswordChange $passwordChange;
+
+    /** @param list<AccountPart> $endedByNewPassword */
+    public function __construct(
+        public Services $core,
+        public AuthSettings $settings,
+        array $endedByNewPassword,
+    ) {
+        $this->users = $core->project->ownObjectOf(UserProvider::class, 'J64') ?? throw new LogicException(
             'The package auth needs the class of this project that implements UserProvider, in Infrastructure/. '
             . 'Run: orbel add auth (J64)',
         );
+        $this->passwordChange = new PasswordChange($this->users, $endedByNewPassword);
         $this->otps = new Otps($core->transaction);
         $this->codes = new OtpCodes($settings->keys);
         $this->check = new OtpCheck($this->otps, $this->codes);
@@ -52,7 +60,7 @@ final readonly class AuthServices
 
     public function userCreator(): UserCreator
     {
-        return $this->core->ownObjectOf(UserCreator::class, 'J64') ?? throw new LogicException(
+        return $this->core->project->ownObjectOf(UserCreator::class, 'J64') ?? throw new LogicException(
             'createsAccount() needs the class of this project that implements UserCreator, in Infrastructure/. '
             . 'Write it, or delete createsAccount() in SignInMethods.php (J64)',
         );
@@ -67,7 +75,7 @@ final readonly class AuthServices
             $this->otps,
             $this->users,
             $accounts,
-            $this->core->sessionsFor($action),
+            $this->core->project->sessionsFor($action),
         );
     }
 
@@ -78,7 +86,7 @@ final readonly class AuthServices
             $this->core->transaction,
             $this->check,
             $this->otps,
-            $this->core->sessionsFor($action),
+            $this->core->project->sessionsFor($action),
             $this->outbox,
         );
     }

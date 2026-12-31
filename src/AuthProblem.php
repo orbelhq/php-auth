@@ -59,6 +59,29 @@ final class AuthProblem
         return Problem::invalid([new Fault('phone', Fault::UNKNOWN_FIELD, 'does not go with email: send one of them')]);
     }
 
+    /** The same for all the reasons: a stranger learns nothing. */
+    public static function wrongPasskey(): Problem
+    {
+        $sentence = 'This passkey is not accepted. Begin again, or sign in another way.';
+
+        return new Problem(401, 'wrong_passkey', $sentence, headers: ['WWW-Authenticate' => 'Bearer']);
+    }
+
+    public static function passkeyExists(): Problem
+    {
+        return new Problem(409, 'passkey_exists', 'This passkey was added already.');
+    }
+
+    public static function tooManyPasskeys(): Problem
+    {
+        return new Problem(409, 'too_many_passkeys', 'This account has 20 passkeys. Remove one first.');
+    }
+
+    public static function passkeyNotFound(): Problem
+    {
+        return new Problem(404, 'passkey_not_found', 'This passkey does not exist.');
+    }
+
     /** It does not say whether this device has a PIN. */
     public static function wrongPin(): Problem
     {

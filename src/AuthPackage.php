@@ -72,6 +72,10 @@ final readonly class AuthPackage implements Package
         foreach ($routes as $route) {
             $this->complete($route);
         }
+
+        foreach ($this->methods->all() as $way) {
+            $way->checkRoutes($routes);
+        }
     }
 
     private function complete(Route $route): void
@@ -174,7 +178,11 @@ final readonly class AuthPackage implements Package
     #[Override]
     public function objects(Services $core): array
     {
-        $services = new AuthServices($core, $this->settings);
+        $endedByNewPassword = array_merge(...array_map(
+            static fn(SignInWay $way): array => $way->endedByNewPassword($core->transaction),
+            $this->methods->all(),
+        ));
+        $services = new AuthServices($core, $this->settings, $endedByNewPassword);
 
         return array_merge(new AuthObjects($services)->all(), ...array_map(
             static fn(SignInWay $way): array => $way->objects($services),

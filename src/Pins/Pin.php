@@ -49,13 +49,13 @@ final class Pin extends SignInWay
         $pins = new Pins($core->transaction, isMfaAsked: $core->secondProofs !== null);
 
         return [
-            AddPin::class => new AddPin($pins, $core->sessionsFor(AddPin::class)),
+            AddPin::class => new AddPin($pins, $core->project->sessionsFor(AddPin::class)),
             RemovePin::class => new RemovePin($pins),
             SignInWithPin::class => new SignInWithPin(
                 $core->transaction,
                 $pins,
                 $services->users,
-                $core->sessionsFor(SignInWithPin::class),
+                $core->project->sessionsFor(SignInWithPin::class),
             ),
         ];
     }

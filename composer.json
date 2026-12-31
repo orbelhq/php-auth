@@ -47,12 +47,15 @@
         "orbel/framework": "4.0.x-dev"
     },
     "require-dev": {
+        "ext-openssl": "*",
         "ext-pdo": "*",
         "giggsey/libphonenumber-for-php-lite": "^9.0",
-        "phpunit/phpunit": "^13.5"
+        "phpunit/phpunit": "^13.5",
+        "web-auth/webauthn-lib": "^6.0"
     },
     "suggest": {
-        "giggsey/libphonenumber-for-php-lite": "For the codes by SMS, SignInMethod::smsOtp()"
+        "giggsey/libphonenumber-for-php-lite": "For the codes by SMS, SignInMethod::smsOtp()",
+        "web-auth/webauthn-lib": "For the passkeys, SignInMethod::passkey()"
     },
     "autoload": {
         "psr-4": {
@@ -67,6 +70,7 @@
                 "tests/Witness/auth/faults/two-user-providers/src/",
                 "tests/Witness/auth/mfa/src/",
                 "tests/Witness/auth/new-accounts/src/",
+                "tests/Witness/auth/passkeys-as-only-line/src/",
                 "tests/Witness/auth/sms/src/"
             ]
         }

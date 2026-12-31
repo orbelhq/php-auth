@@ -37,8 +37,17 @@ abstract class SignInWay
     /** Writes `Listen::to(…)` for each of these events. */
     public function listen(): void {}
 
-    /** @return list<AccountPart> */
+    /** @param list<Route> $routes all the ones of the project. It refuses a project where this line cannot serve. */
+    public function checkRoutes(array $routes): void {}
+
+    /** @return list<AccountPart> what ends with the sessions */
     public function accountParts(Transaction $transaction): array
+    {
+        return [];
+    }
+
+    /** @return list<AccountPart> what stays after a new email, and not after a new password (J32) */
+    public function endedByNewPassword(Transaction $transaction): array
     {
         return [];
     }

@@ -103,7 +103,7 @@ final class SecondProof extends SignInWay
                 $core->transaction,
                 $authenticators,
                 $services->users,
-                $core->sessionsFor(ResetMfa::class),
+                $core->project->sessionsFor(ResetMfa::class),
             ),
         ];
     }

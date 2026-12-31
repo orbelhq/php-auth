@@ -6,6 +6,7 @@ namespace Orbel\SignIn;
 
 use Orbel\SignIn\Authenticators\SecondProof;
 use Orbel\SignIn\Otps\EmailOtp;
+use Orbel\SignIn\Passkeys\Passkey;
 use Orbel\SignIn\Phones\SmsOtp;
 use Orbel\SignIn\Pins\Pin;
 
@@ -38,6 +39,12 @@ final class SignInMethod
     public static function pin(): void
     {
         SignInMethods::add('pin', new Pin());
+    }
+
+    /** The finger, the face or the code of a device. A user adds it once signed in another way. */
+    public static function passkey(): void
+    {
+        SignInMethods::add('passkey', new Passkey());
     }
 
     /** Every sign in then waits for a second proof, except after the ones that this line exempts. */

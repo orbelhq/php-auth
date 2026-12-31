@@ -33,12 +33,13 @@ final readonly class AuthObjects
                 $this->services->check,
                 $this->services->otps,
                 $this->services->users,
-                $this->services->core->sessionsFor(ResetPassword::class),
+                $this->services->passwordChange,
+                $this->services->core->project->sessionsFor(ResetPassword::class),
             ),
             ChangePassword::class => new ChangePassword(
                 $this->services->core->transaction,
-                $this->services->users,
-                $this->services->core->sessionsFor(ChangePassword::class),
+                $this->services->passwordChange,
+                $this->services->core->project->sessionsFor(ChangePassword::class),
                 $this->services->core->callers,
             ),
         ];

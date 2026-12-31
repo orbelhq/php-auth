@@ -92,6 +92,13 @@ final readonly class AuthProject
         ));
     }
 
+    public function get(string $address, string $token): TestAnswer
+    {
+        $headers = ['authorization' => "Bearer {$token}"];
+
+        return $this->answer(new Request('GET', $address, $headers, IncomingBody::of('')));
+    }
+
     public function delete(string $address, string $token): TestAnswer
     {
         $headers = ['authorization' => "Bearer {$token}"];

@@ -35,7 +35,10 @@ final class AuthPackageTest extends TestCase
     /** The core corrects a name that is almost right with this list. */
     public function testNamesItsSettings(): void
     {
-        self::assertSame(['AUTH_KEY', 'OTPS_PER_IP'], AuthPackage::settingNames());
+        self::assertSame(
+            ['AUTH_KEY', 'OTPS_PER_IP', 'PASSKEY_DOMAIN', 'PASSKEY_ANDROID_CERTIFICATES'],
+            AuthPackage::settingNames(),
+        );
     }
 
     public function testGivesNoActionToTheTeam(): void

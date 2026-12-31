@@ -11,6 +11,7 @@ use Orbel\Security\CallerCheck;
 use Orbel\Security\WrongCredentials;
 use Orbel\SignIn\ChangePassword;
 use Orbel\SignIn\ChangePasswordInput;
+use Orbel\SignIn\PasswordChange;
 use PHPUnit\Framework\TestCase;
 
 final class ChangePasswordTest extends TestCase
@@ -63,7 +64,8 @@ final class ChangePasswordTest extends TestCase
         $database = new AuthDatabase(new AuthProject());
         $sessions = $database->sessionsFor(ChangePassword::class);
         $callers = new CallerCheck(new SystemClock(), null);
-        $change = new ChangePassword($database->transaction, new ForgivingUsers(), $sessions, $callers);
+        $users = new PasswordChange(new ForgivingUsers(), []);
+        $change = new ChangePassword($database->transaction, $users, $sessions, $callers);
         $caller = new Caller(new SystemClock()->now(), 'ada');
         $database->transaction->run(static fn() => $sessions->endAll('ada'));
         $input = new ChangePasswordInput();
