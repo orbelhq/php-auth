@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Orbel\SignIn\Pins;
 
 use Orbel\Persistence\Row;
-use Orbel\Persistence\Statement;
-use Orbel\Persistence\Transaction;
+use Orbel\Persistence\Statement\Statement;
+use Orbel\Persistence\Transaction\Transaction;
 use Orbel\SignIn\AuthProblem;
 use SensitiveParameter;
 

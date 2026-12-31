@@ -8,7 +8,7 @@ use Orbel\Application\Caller;
 use Orbel\Application\Json;
 use Orbel\Clock\SystemClock;
 use Orbel\Config\Settings;
-use Orbel\Persistence\Transaction;
+use Orbel\Persistence\Transaction\Transaction;
 use Orbel\Security\Sessions;
 use Orbel\Security\WrongCredentials;
 use Orbel\SignIn\IdTokens\AccountLinks;

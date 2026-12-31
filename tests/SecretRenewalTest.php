@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Orbel\SignIn\Tests;
 
 use Orbel\Application\Json;
-use Orbel\Persistence\Transaction;
+use Orbel\Persistence\Transaction\Transaction;
 use Orbel\SignIn\Authenticators\Authenticators;
 use Orbel\SignIn\Authenticators\Totp;
 use Orbel\SignIn\AuthKeys;

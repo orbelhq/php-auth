@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Orbel\SignIn\Tests;
 
 use Orbel\Observability\Log;
-use Orbel\Observability\Logger;
-use Orbel\Observability\Output;
+use Orbel\Observability\Logging\Logger;
+use Orbel\Observability\Logging\Output;
 use RuntimeException;
 
 /** What the core and the package write in the logs. */

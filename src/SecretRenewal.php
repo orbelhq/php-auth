@@ -7,7 +7,7 @@ namespace Orbel\SignIn;
 use Closure;
 use Orbel\Persistence\Migration\Renewal;
 use Orbel\Persistence\Row;
-use Orbel\Persistence\Transaction;
+use Orbel\Persistence\Transaction\Transaction;
 use Override;
 
 /**

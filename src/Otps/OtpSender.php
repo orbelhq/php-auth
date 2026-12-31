@@ -7,7 +7,7 @@ namespace Orbel\SignIn\Otps;
 use Closure;
 use Orbel\Application\Caller;
 use Orbel\Observability\Log;
-use Orbel\Persistence\Transaction;
+use Orbel\Persistence\Transaction\Transaction;
 
 /** @internal */
 final readonly class OtpSender

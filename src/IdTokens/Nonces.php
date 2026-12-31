@@ -6,7 +6,7 @@ namespace Orbel\SignIn\IdTokens;
 
 use DateTimeImmutable;
 use Orbel\Persistence\OldRows;
-use Orbel\Persistence\Transaction;
+use Orbel\Persistence\Transaction\Transaction;
 use SensitiveParameter;
 
 /**

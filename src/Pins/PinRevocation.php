@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Orbel\SignIn\Pins;
 
-use Orbel\Persistence\Transaction;
+use Orbel\Persistence\Transaction\Transaction;
 use Orbel\Security\AccountPart;
 use Override;
 

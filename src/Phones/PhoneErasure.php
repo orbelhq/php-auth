@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Orbel\SignIn\Phones;
 
-use Orbel\Persistence\Transaction;
+use Orbel\Persistence\Transaction\Transaction;
 use Orbel\Security\AccountPart;
 use Override;
 

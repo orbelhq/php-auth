@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Orbel\SignIn\Tests\IdTokens;
 
-use Orbel\Persistence\Outbox;
+use Orbel\Persistence\Aggregate\Outbox;
 use Override;
 
 /** For a test that looks at something else. */

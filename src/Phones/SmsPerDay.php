@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Orbel\SignIn\Phones;
 
 use Orbel\Application\Caller;
-use Orbel\Persistence\Transaction;
-use Orbel\Security\Limit;
-use Orbel\Security\Quota;
-use Orbel\Security\SqlCounter;
-use Orbel\Security\TooManyRequests;
+use Orbel\Persistence\Transaction\Transaction;
+use Orbel\Security\Limits\Limit;
+use Orbel\Security\Limits\Quota;
+use Orbel\Security\Limits\SqlCounter;
+use Orbel\Security\Limits\TooManyRequests;
 use Orbel\SignIn\Otps\OtpRequest;
 
 /**

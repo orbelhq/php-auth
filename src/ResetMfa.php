@@ -6,9 +6,9 @@ namespace Orbel\SignIn;
 
 use Orbel\Application\Caller;
 use Orbel\Observability\Log;
-use Orbel\Persistence\Transaction;
-use Orbel\Security\MfaEnrollments;
+use Orbel\Persistence\Transaction\Transaction;
 use Orbel\Security\Sessions;
+use Orbel\Security\SignIn\MfaEnrollments;
 use Orbel\Security\UserProvider;
 use Orbel\SignIn\Authenticators\Authenticators;
 

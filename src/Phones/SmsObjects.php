@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Orbel\SignIn\Phones;
 
-use Orbel\Security\SqlCounter;
+use Orbel\Security\Limits\SqlCounter;
 use Orbel\SignIn\AuthServices;
 use Orbel\SignIn\UserCreator;
 
