@@ -44,7 +44,7 @@ final readonly class Pins
     }
 
     /**
-     * Outside of a transaction, and an error until `accept()`: many tries at the same time all count.
+     * Outside of a transaction, and an error until the PIN is right: many tries at the same time all count.
      *
      * @return string the user, empty when the PIN is wrong
      */
@@ -53,6 +53,8 @@ final readonly class Pins
         $row = $this->transaction->run(fn(): ?Row => $this->countError($deviceKey));
 
         if ($row !== null && hash_equals($row->text('pin_hash'), self::hash($deviceKey, $digits))) {
+            $this->transaction->run(fn(): bool => $this->forgetErrors($deviceKey));
+
             return $row->text('user_id');
         }
 
@@ -77,11 +79,17 @@ final readonly class Pins
     /** Inside of the transaction that opens the session: nothing opens when somebody removed this PIN meanwhile. */
     public function accept(#[SensitiveParameter] string $deviceKey): void
     {
-        $forget = 'UPDATE pins SET errors = 0 WHERE key_hash = ?';
-
-        if ($this->transaction->execute($forget, self::hashOfKey($deviceKey)) === 0) {
+        if (!$this->forgetErrors($deviceKey)) {
             throw AuthProblem::wrongPin();
         }
+    }
+
+    /** @return bool false when this PIN is not there any more */
+    private function forgetErrors(#[SensitiveParameter] string $deviceKey): bool
+    {
+        $forget = 'UPDATE pins SET errors = 0 WHERE key_hash = ?';
+
+        return $this->transaction->execute($forget, self::hashOfKey($deviceKey)) === 1;
     }
 
     public function remove(PinId $id, string $userId): void

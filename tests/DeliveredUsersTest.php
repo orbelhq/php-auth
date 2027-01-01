@@ -57,6 +57,58 @@ final class DeliveredUsersTest extends TestCase
         }
         PHP;
 
+    private const string OTPS = <<<'PHP'
+        <?php
+        use Orbel\SignIn\SignInMethod;
+        SignInMethod::emailOtp();
+        PHP;
+
+    private const string COUNT = <<<'PHP'
+        <?php
+        namespace App\Tests\Users;
+        use App\Users\Application\CreateUser;
+        use Orbel\Observability\Metrics\Metric;
+        use Orbel\Observability\Metrics\Metrics;
+        use Orbel\Testing\TestProject;
+        final class OtpTimeTest extends \PHPUnit\Framework\TestCase
+        {
+            public function testAsksTheDatabaseAsMuch(): void
+            {
+                $api = new TestProject();
+                $api->run(CreateUser::class, email: 'ada@example.com', role: 'member');
+                $api->post('/v1/otps', ['email' => 'first@example.com']);
+                $start = self::statements();
+                self::assertSame(202, $api->post('/v1/otps', ['email' => 'nobody@example.com'])->status);
+                $ofNobody = self::statements() - $start;
+                self::assertSame(202, $api->post('/v1/otps', ['email' => 'ada@example.com'])->status);
+                self::assertSame($ofNobody, self::statements() - $start - $ofNobody);
+            }
+
+            private static function statements(): int
+            {
+                $samples = array_merge(...array_map(
+                    static fn($family): array => $family->getSamples(),
+                    Metrics::ofTheProgram()->samples(),
+                ));
+                $name = Metric::StatementDuration->value . '_count';
+
+                return array_sum(array_map(
+                    static fn($sample): int => $sample->getName() === $name ? (int) $sample->getValue() : 0,
+                    $samples,
+                ));
+            }
+        }
+        PHP;
+
+    public function testAskTheDatabaseAsMuchWhenNobodyHasThisEmail(): void
+    {
+        $project = new DeliveredProject();
+        $project->write('src/Users/EntryPoints/SignInMethods.php', self::OTPS);
+        $project->write('tests/Users/OtpTimeTest.php', self::COUNT);
+
+        self::assertStringContainsString('OK (1 test, ', $project->runTests('tests/Users/OtpTimeTest.php'));
+    }
+
     public function testPassTheirOwnTestsInANewProject(): void
     {
         self::assertMatchesRegularExpression('/^OK \(\d+ tests, /m', new DeliveredProject()->runTests());

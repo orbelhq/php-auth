@@ -19,7 +19,7 @@ final readonly class AuthUserProvider implements UserProvider
     #[Override]
     public function findByEmail(string $email): ?string
     {
-        return $this->users->findByEmail(new UserEmail($email))?->id->value;
+        return $this->users->findIdByEmail(new UserEmail($email))?->value;
     }
 
     #[Override]
