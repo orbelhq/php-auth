@@ -22,7 +22,7 @@ final readonly class SetTemporaryPassword
         $user = $this->users->get($userId);
         $user->setTemporaryPassword(Password::hash($password), $caller->now);
         $this->users->save($user);
-        $this->sessions->endAll($userId->value);
+        $this->sessions->endAllForNewPassword($userId->value);
         Log::info('authn_password_change', 'A user received a temporary password', [
             'user.id' => $caller->id,
             'user.target.id' => $userId->value,

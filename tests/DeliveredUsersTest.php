@@ -100,6 +100,39 @@ final class DeliveredUsersTest extends TestCase
         }
         PHP;
 
+    private const string PASSKEYS = <<<'PHP'
+        <?php
+        use Orbel\SignIn\SignInMethod;
+        SignInMethod::emailOtp();
+        SignInMethod::passkey();
+        PHP;
+
+    private const string PASSKEY = <<<'SQL'
+        INSERT INTO users (id, email, role, is_suspended, version)
+        VALUES ('01900000-0000-7000-8000-000000000001', 'ada@example.com', 'member', FALSE, 1);
+        INSERT INTO passkeys (id, credential_hash, user_id, name, record, created_at, was_mfa_asked)
+        VALUES ('01900000-0000-7000-8000-000000000002', '1', '01900000-0000-7000-8000-000000000001', 'Thief', '{}',
+            '2026-12-31 00:00:00.000', FALSE);
+        SQL;
+
+    private const string THIEF = <<<'PHP'
+        <?php
+        namespace App\Tests\Users;
+        use App\Users\Application\SetTemporaryPassword;
+        use Orbel\Testing\TestProject;
+        final class ThiefTest extends \PHPUnit\Framework\TestCase
+        {
+            public function testLosesThePasskey(): void
+            {
+                $api = new TestProject();
+                $id = '01900000-0000-7000-8000-000000000001';
+                self::assertCount(1, $api->as($id)->get('/v1/passkeys')->body['items']);
+                $api->run(SetTemporaryPassword::class, userId: $id);
+                self::assertCount(0, $api->as($id)->get('/v1/passkeys')->body['items']);
+            }
+        }
+        PHP;
+
     public function testAskTheDatabaseAsMuchWhenNobodyHasThisEmail(): void
     {
         $project = new DeliveredProject();
@@ -107,6 +140,21 @@ final class DeliveredUsersTest extends TestCase
         $project->write('tests/Users/OtpTimeTest.php', self::COUNT);
 
         self::assertStringContainsString('OK (1 test, ', $project->runTests('tests/Users/OtpTimeTest.php'));
+    }
+
+    public function testEndThePasskeysOfAThiefWithATemporaryPassword(): void
+    {
+        $project = new DeliveredProject();
+        $project->write('src/Users/EntryPoints/SignInMethods.php', self::PASSKEYS);
+        $project->write('tests/Users/ThiefTest.php', self::THIEF);
+        $project->write('migrations/20270101_000001_add_a_passkey.sql', self::PASSKEY);
+
+        foreach (['create_passkeys.sql', 'create_passkey_challenges.sql'] as $table) {
+            $stub = (string) file_get_contents(__DIR__ . "/../stubs/{$table}");
+            $project->write("migrations/20270101_000000_{$table}", $stub);
+        }
+
+        self::assertStringContainsString('OK (1 test, ', $project->runTests('tests/Users/ThiefTest.php'));
     }
 
     public function testPassTheirOwnTestsInANewProject(): void
