@@ -204,7 +204,11 @@ final readonly class AuthPackage implements Package
         );
 
         return new Credentials(
-            array_merge($this->accountParts($transaction), $endedByNewPassword, ...$endedByErasure),
+            array_merge(
+                $this->accountParts($transaction),
+                $endedByNewPassword,
+                ...[...$endedByErasure, [new FormerWays($transaction)]],
+            ),
             new MfaEnrollments($transaction),
         );
     }
