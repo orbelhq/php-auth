@@ -46,6 +46,18 @@ final class PinsTest extends TestCase
         self::assertSame(201, $pin->signIn()->status);
     }
 
+    public function testKeepsARightPinWhenTheSessionsDoNotAnswer(): void
+    {
+        $project = self::project();
+        $pin = DevicePin::addedTo($project, $project->signIn());
+        $project->change('ALTER TABLE user_sessions RENAME TO gone');
+        $statuses = array_map(static fn(): int => $pin->signIn()->status, range(1, 6));
+        $project->change('ALTER TABLE gone RENAME TO user_sessions');
+
+        self::assertSame(array_fill(0, 6, 500), $statuses);
+        self::assertSame(201, $pin->signIn()->status);
+    }
+
     public function testKeepsNeitherTheKeyOfTheDeviceNorThePin(): void
     {
         $project = self::project();

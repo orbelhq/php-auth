@@ -10,7 +10,9 @@ interface UserRepository
 
     public function findByEmail(UserEmail $email): ?User;
 
-    /** Holds no line: tries that wait for each other would say that this email has an account. */
+    /** Without a lock, as `findPasswordHash`: a request that waits would show that this email has an account. */
+    public function findIdByEmail(UserEmail $email): ?UserId;
+
     public function findPasswordHash(UserEmail $email): ?string;
 
     /** A suspended user has no role any more. */

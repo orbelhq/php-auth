@@ -26,9 +26,17 @@ final readonly class SqlUserRepository implements UserRepository
     #[Override]
     public function findByEmail(UserEmail $email): ?User
     {
+        $id = $this->findIdByEmail($email);
+
+        return $id === null ? null : $this->get($id);
+    }
+
+    #[Override]
+    public function findIdByEmail(UserEmail $email): ?UserId
+    {
         $row = array_first($this->reads->rows('SELECT id FROM users WHERE email = ?', $email));
 
-        return $row === null ? null : $this->get(new UserId($row->text('id')));
+        return $row === null ? null : new UserId($row->text('id'));
     }
 
     #[Override]
