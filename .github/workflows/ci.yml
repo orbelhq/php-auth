@@ -27,6 +27,6 @@ jobs:
     with:
       databases: true
       coverage: true
-      conformance: f27b5219b975cfcb92c13c0aa268cd8fc99e43f4
+      conformance: 2bf199d22780562cac25dbfaf38714e81cc4b426
       conformance-step: 11
-      core: de71ae9bb2a3a4ca4f8bec1b191d4f5e49807542
+      core: eb693d4e464991cc09681dd43b7ed3af33f02dd0

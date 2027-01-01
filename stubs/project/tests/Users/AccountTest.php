@@ -56,12 +56,10 @@ final class AccountTest extends TestCase
         self::assertSame(201, $opened->status);
     }
 
-    /** On the machine of a developer, an email is only shown. */
     private static function codeSentBy(TestProject $api): string
     {
-        ob_start();
         $api->runJobs();
-        preg_match('/\b\d{8}\b/', (string) ob_get_clean(), $found);
+        preg_match('/\b\d{8}\b/', $api->sentEmails()[0]->text, $found);
 
         return $found[0] ?? '';
     }
